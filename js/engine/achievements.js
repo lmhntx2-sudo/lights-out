@@ -70,6 +70,8 @@ export const ACHIEVEMENTS = [
   A('daily', '📅', 'Daily driver', 'Complete a daily challenge.', 'manual'),
   A('macau_win', '🏮', 'Macau winner', 'Win the Macau Grand Prix.', 'manual'),
   A('history_maker', '🌏', 'History maker', 'Win the first Grand Prix ever won by a driver from your country.', 'manual'),
+  // A secret until it is won: the list shows only the hint (see achWords).
+  { ...A('kaitak_win', '🛬', 'Cleared to land', 'Win the secret night race on the old Kai Tak runway.', 'manual'), secret: true, hint: 'Beat the game: win the world title, or play a career that reached Formula 1 to the end.' },
 ];
 
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -84,8 +86,10 @@ const FIRST_SPONSOR = {
 };
 
 // Icon, name and description in the current language. `nat` is the driver's
-// nationality where there is one.
-export function achWords(a, nat) {
+// nationality where there is one. `hidden`: not won yet, so a secret one shows
+// only its hint.
+export function achWords(a, nat, { hidden = false } = {}) {
+  if (hidden && a.secret) return { icon: '🤫', name: tr('A secret'), desc: loc('ach', a.id, 'hint', a.hint) };
   const local = a.id === 'kebab_king' && FIRST_SPONSOR[sponsorKind(nat)];
   return { icon: a.icon, name: loc('ach', a.id, 'name', a.name), desc: loc('ach', a.id, 'desc', a.desc), ...(local ? local() : null) };
 }

@@ -1,6 +1,6 @@
 // Every decision moment in the game lives here.
 //
-// phase     prologue | preseason | race | between | offseason | macau
+// phase     prologue | preseason | race | between | offseason | macau | kaitak
 // when      (s, c) => boolean, extra conditions
 // w         weight when several events are eligible
 // once      only ever happens once per career
@@ -2346,6 +2346,32 @@ ev({
   ],
 });
 
+// ------------------------------------------------------ Hong Kong (content version 4)
+
+const hkOn = (s) => contentVersion(s) >= 4;
+
+ev({
+  id: 'hk_gp',
+  phase: 'race',
+  w: 10,
+  gap: 12,
+  when: (s, c) => hkOn(s) && c.trackId === 'hongkong',
+  title: 'Central: the Hong Kong Grand Prix',
+  text: 'The skyline is lit up, the Ferris wheel has turned red and every bit of the waterfront is a grandstand. Office workers are watching from the windows of IFC, the Star Ferry has slowed down in the middle of the harbour so its passengers can see, and a cha chaan teng stall by the pier is selling pineapple buns with your number on.',
+  choices: [
+    {
+      label: 'Feed off the harbour', stat: 'composure', base: 50,
+      ok: { text: 'Every lap past the Ferris wheel, the noise from the waterfront gets louder. With the whole skyline behind you, it is the best you have ever driven.', fx: { mod: 3, fame: 4 } },
+      ko: { text: 'You try to win it all on the first lap and brush the wall at the Convention Centre. They keep cheering anyway, which somehow makes it worse.', fx: { mod: -2, fame: 1 } },
+    },
+    {
+      label: 'Use the long run along the waterfront', stat: 'racecraft', base: 50,
+      ok: { text: 'The waterfront straight is the longest on the circuit. You sit in the tow, pull out late and dive past at the hairpin by the Convention Centre. Twice.', fx: { mod: 2.5, fame: 2 } },
+      ko: { text: 'You pull out of the tow too early and run out of speed. Side by side into the hairpin, behind on the way out.', fx: { mod: -1.5 } },
+    },
+  ],
+});
+
 ev({
   id: 'manga_hero',
   phase: 'between',
@@ -2485,5 +2511,103 @@ ev({
 });
 
 export const MACAU_RACE = ['macau_quali', 'macau_lisboa', 'macau_melco'];
+
+// ------------------------------------------------------ the secret race at Kai Tak
+//
+// A one-off night race on the old Kai Tak airport runway after the Formula 1
+// season, option C in the fans' vote in November 2026: the secret for players
+// who beat the game. game.js sends the invitation and runs the race through
+// these in order; the 'kaitak' phase is never drawn at random. Content version 4.
+
+const KAITAK_HOME = {
+  HK: ' And it is in your own city: the school you went to is a twenty-minute walk from the runway.',
+};
+
+const KAITAK_CROWD = {
+  HK: ' Every balcony along the runway is full, and the rooftops of Kowloon City are chanting your name.',
+};
+
+const kaiTakOn = (s) => contentVersion(s) >= 4;
+
+ev({
+  id: 'kaitak_invite',
+  phase: 'kaitak',
+  w: 0,
+  when: kaiTakOn,
+  title: 'A black envelope',
+  text: (s, c) =>
+    `${c.again ? 'The black envelope is back in your hotel room after the last race, with the same key card and the same line.' : 'It is waiting in your hotel room after the last race: a black envelope with no stamp and no name, just a key card and one line.'} 'Kai Tak. Midnight.' Once a year, after the season, the old airport runway in Hong Kong is closed off for a race that is on no calendar: no points, no championship, no cameras. Nobody who has been will say a word about it.${KAITAK_HOME[c.nat] || ''} On the back, in pencil: 'A car will collect you at eleven. Not via Tuen Mun Road. You would never make it.'`,
+  choices: [
+    { label: 'Go to Kai Tak', ok: { text: 'You are in the car at five to eleven.', fx: { flag: 'kaitak' } } },
+    { label: 'Skip it this year', ok: { text: 'You put the key card in a drawer. All winter, you wonder what you missed.', fx: {} } },
+  ],
+});
+
+ev({
+  id: 'kaitak_quali',
+  phase: 'kaitak',
+  w: 0,
+  when: kaiTakOn,
+  title: 'Kai Tak: qualifying',
+  text: 'The old runway is two and a half kilometres long and dead straight, with the harbour on both sides and nothing to aim at but the cruise terminal at the far end. At the tip there is a hairpin round the terminal. The faster you are down the runway, the harder it is to stop.',
+  choices: [
+    {
+      label: 'Trim the wings for the runway', stat: 'technical', base: 48,
+      ok: { text: 'You take off so much wing that the car squirms through the hairpin, but the speed trap reads 351 km/h and the pit lane goes quiet.', fx: { qmod: 4, fame: 1 } },
+      ko: { text: 'Too little wing. You spin at the terminal hairpin and the lap is gone.', fx: { qmod: -6 } },
+    },
+    {
+      label: 'Keep the downforce for the hairpin', stat: 'pace', base: 52,
+      ok: { text: 'Slower down the runway, quicker everywhere else. A tidy lap near the front.', fx: { qmod: 2 } },
+      ko: { text: 'Every car with less wing blows past your time on the runway.', fx: { qmod: -2 } },
+    },
+    { label: 'Bank a clean lap', ok: { text: 'One clean lap, no heroics. Up on the cruise ship, the passengers wave from the deck.', fx: { qmod: 0.5 } } },
+  ],
+});
+
+ev({
+  id: 'kaitak_start',
+  phase: 'kaitak',
+  w: 0,
+  when: kaiTakOn,
+  title: 'Kai Tak: lights out',
+  text: (s, c) =>
+    `Lights out from P${c.grid}. The grid is at the old terminal end, so the first corner is two and a half kilometres away, and the whole field arrives at the cruise terminal hairpin at once, five wide.${KAITAK_CROWD[c.nat] || ''}`,
+  choices: [
+    {
+      label: 'Sit in the tow, then pull out late', stat: 'racecraft', base: 44,
+      ok: { text: 'You sit in the slipstream until the braking boards, pull out and outbrake three cars into the hairpin.', fx: { mod: 3.5, fame: 1 } },
+      ko: { text: 'You pull out too early, the tow is gone, and two cars swap past you.', fx: { mod: -3 } },
+    },
+    {
+      label: 'Brake later than anybody', stat: 'pace', base: 40, risky: true,
+      ok: { text: 'The latest braking anyone has ever seen at the end of a runway. Four places in one corner.', fx: { mod: 4.5, fame: 2 } },
+      ko: { text: 'You lock up, go straight on and only stop at the edge of the harbour. Your race is over.', fx: { dnf: true } },
+    },
+  ],
+});
+
+ev({
+  id: 'kaitak_checkerboard',
+  phase: 'kaitak',
+  w: 0,
+  when: kaiTakOn,
+  title: 'Kai Tak: the Checkerboard Turn',
+  text: 'Last lap. The final corner is a long right-hander back onto the runway, named after the orange and white checkerboard on the hill at Kowloon Tsai. Pilots used to aim at it before the sharpest turn in aviation, low over the rooftops, with the runway appearing at the very last moment. Tonight it is lit up for the first time since 1998, and the car ahead is defending the inside.',
+  choices: [
+    {
+      label: 'Dive down the inside', stat: 'racecraft', base: 45, risky: true,
+      ok: { text: 'You go for a gap that is not there, and then it is. You come out of the Checkerboard Turn in front, with the whole runway to defend.', fx: { mod: 4, fame: 2 } },
+      ko: { text: 'You touch wheels and spin into the barrier under the checkerboard. You walk back to the pits.', fx: { dnf: true } },
+    },
+    {
+      label: 'Wait for the runway', stat: 'composure', base: 52,
+      ok: { text: 'You stay tucked in through the turn, take the tow up the runway and slip past before the line.', fx: { mod: 2.5 } },
+      ko: { text: 'You wait, and wait. The runway runs out before the tow does.', fx: { mod: -1.5 } },
+    },
+  ],
+});
+
+export const KAITAK_RACE = ['kaitak_quali', 'kaitak_start', 'kaitak_checkerboard'];
 
 export const EVENTS = Object.fromEntries(L.map((e) => [e.id, e]));

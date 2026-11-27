@@ -14,6 +14,13 @@ export const contentVersion = (s) => s.setup?.cv ?? 1;
 // Legend difficulty: see LEGEND in constants.js.
 export const isLegend = (s) => s?.setup?.diff === 'legend';
 
+// The secret race at Kai Tak is open for good once the player has beaten the game:
+// a world title in any career (the f1_champ achievement), or a finished career
+// that reached Formula 1. ach: the achievements this browser has; lives: its
+// finished careers (daily seasons are kept elsewhere). New careers then start
+// with setup.kaitak (see kaiTakInvited in game.js).
+export const kaiTakUnlocked = ({ ach, lives }) => ach.has('f1_champ') || lives.some((l) => !l.day && l.f1?.starts > 0);
+
 export const firstName = (full) => String(full || '').split(' ')[0];
 
 // Second-generation careers carry the parent's story in s.setup.legacy (see

@@ -10,6 +10,7 @@ import { ONE_SEASON, dayNumber } from '../engine/oneseason.js';
 import { raceWeekend } from '../data/weekends.js';
 import { ACHIEVEMENTS } from '../engine/achievements.js';
 import { familyLine, heirOf } from '../engine/legacy.js';
+import { kaiTakUnlocked } from '../engine/helpers.js';
 import { money, plural } from '../core/fmt.js';
 import { store } from '../store.js';
 import { coffeeButton } from './donate.js';
@@ -339,7 +340,9 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
       store.setDayDriver({ first: form.first, last: form.last, number: form.number, helmet: { ...form.helmet } });
       return app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, mode: ONE_SEASON, day: dly.date }, { vs });
     }
-    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}) }, { vs });
+    // Beating the game once opens the secret race at Kai Tak in every career after.
+    const secret = kaiTakUnlocked({ ach: allUnlocked(app), lives: store.lives() });
+    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}), ...(secret ? { kaitak: true } : {}) }, { vs });
     if (save && save.stage !== 'retired') confirmDialog(t('Start a new career?'), t("Starting a new career replaces {name}'s unfinished one. Continue?", { name: save.driver.name }), t('Start a new career'), go);
     else go();
   });

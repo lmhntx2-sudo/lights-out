@@ -10,7 +10,7 @@ import { t, trackName } from '../i18n.js';
 // Places with a scene of their own. Everyone else gets a home crowd in their flag's colours.
 export const PLACES = { HK: 'hk', JP: 'jp', KR: 'kr', TW: 'tw', MO: 'mo' };
 
-export const SCENES = ['debut', 'win', 'title', 'proposal', 'baby', 'retire', 'hk', 'jp', 'kr', 'tw', 'mo', 'home'];
+export const SCENES = ['debut', 'win', 'title', 'proposal', 'baby', 'retire', 'hk', 'hkgp', 'kaitak', 'jp', 'kr', 'tw', 'mo', 'home'];
 
 // What act() remembers from before a press.
 export const snapshot = (s) => ({ firsts: { ...s.career.firsts }, flags: { ...s.flags } });
@@ -31,10 +31,14 @@ export function pickCutscene(s, before, fresh, resolved) {
 
   if (isNew('f1natwin')) return scene(place, mile(n.flag)?.title, at, { kicker: n.flag });
   if (flagNew('macau_win') && isNew('macau')) return scene('mo', mile('🏮')?.title, at, { kicker: '🏮' });
+  // The secret race: the runway the first time you go, and again when you first win there.
+  if (isNew('kaitak')) return scene('kaitak', mile('🛬')?.title, trackName(TRACKS.kaitak), { kicker: '🤫' });
+  if (isNew('kaitakwin')) return scene('kaitak', mile('🛬')?.title, at, { kicker: '🛬' });
   const homeWin = fresh.find((e) => e.k === 'ach' && e.id === 'home_win');
   if (homeWin) return scene(place, achWords(ACH_BY_ID.home_win, nat).name, at, { kicker: n.flag });
   if (isNew('f1win')) return scene('win', mile('🏁')?.title, at, { kicker: '🏁' });
   if (isNew('koreagp')) return scene('kr', mile(n.flag)?.title, trackName(TRACKS.korea), { kicker: n.flag });
+  if (isNew('hkgp')) return scene('hkgp', mile('🇭🇰')?.title, trackName(TRACKS.hongkong), { kicker: '🇭🇰' });
   if (isNew('f1first')) return scene(place, mile(n.flag)?.title, at, { kicker: n.flag });
   if (isNew('f1start')) return scene('debut', mile('🏎️')?.title, at, { kicker: '🚦' });
 

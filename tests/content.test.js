@@ -88,8 +88,23 @@ test('careers started on content version 2 play exactly as they did', () => {
   assert.equal(h.digest('hex').slice(0, 24), 'a29f25f60fecb59a2b3cdcf3');
 });
 
+test('careers started on content version 3 play exactly as they did', () => {
+  // Computed on 624275a, the last commit before the Hong Kong pack (version 4),
+  // with every nationality.
+  const want = { 3: '23b702351eb6466e2b0994d6' };
+  for (const cv of [3]) {
+    const h = createHash('sha256');
+    for (let i = 0; i < 40; i++) {
+      const s = play(newGame(setup(`cv${cv}-${i}`, i, { cv, nat: NATIONS[(i * 5) % NATIONS.length].id })));
+      const r = s.retired;
+      h.update(JSON.stringify([s.rng, s.feed.length, s.fn, s.log.length, r.score, r.worth, r.f1, r.junior, r.age, r.seasons, r.ach, r.tierKey]));
+    }
+    assert.equal(h.digest('hex').slice(0, 24), want[cv], `version ${cv}`);
+  }
+});
+
 test('new careers record the content version, old ones keep having none', () => {
-  assert.equal(CONTENT_VERSION, 3);
+  assert.equal(CONTENT_VERSION, 4);
   assert.equal(newGame(setup('cv-new')).setup.cv, CONTENT_VERSION);
   assert.equal('cv' in newGame(setup('cv-old', 0, { cv: 1 })).setup, false, 'version 1 is stored as no cv, like saves from before');
 
@@ -97,12 +112,13 @@ test('new careers record the content version, old ones keep having none', () => 
   assert.equal(validateSetup(setup('cv-check')).cv, 1);
   assert.equal(validateSetup(setup('cv-check', 0, { cv: 2 })).cv, 2);
   assert.equal(validateSetup(setup('cv-check', 0, { cv: 3 })).cv, 3);
-  for (const cv of [0, 4, 1.5, '2']) {
+  assert.equal(validateSetup(setup('cv-check', 0, { cv: 4 })).cv, 4);
+  for (const cv of [0, 5, 1.5, '2']) {
     assert.throws(() => validateSetup(setup('cv-check', 0, { cv })), ReplayError, `cv ${cv}`);
   }
 
   // Both kinds replay, and an old career gets back exactly the setup it had.
-  for (const cv of [1, 2, 3]) {
+  for (const cv of [1, 2, 3, 4]) {
     const s = play(newGame(validateSetup(setup(`cv-replay-${cv}`, cv, { cv }))), { affordable: true });
     const saved = JSON.parse(JSON.stringify(s));
     const r = replayCareer(saved.setup, saved.log);

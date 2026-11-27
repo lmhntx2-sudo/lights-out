@@ -104,10 +104,9 @@ function neonStreet(scene, { words, z0 = 40, z1 = 140, half = 9, seed = 2 }) {
 
 // ------------------------------------------------------------------ Hong Kong: neon street, then the harbour
 
-export function hk({ scene, camera }, ctx) {
-  sky(scene, { top: '#03050f', mid: '#18214d', bottom: '#0a0f22', stars: 120, fog: ['#0d1430', 160, 900] });
-  scene.add(new THREE.HemisphereLight('#5a6cff', '#100a08', 0.6));
-  scene.add(makeWater('#071226', 3000, 0.86));
+// Hong Kong Island at night: the skyline with Two IFC, the Bank of China Tower,
+// Central Plaza and a tower lit in the driver's colours, facing +z.
+function centralSkyline(ctx) {
   const island = new THREE.Group();
   island.add(makeSkyline({ count: 60, width: 460, depth: 30, heights: [14, 62], seed: 21, lit: 0.55 }));
   // Two Ifc: a tall tower with a stepped crown.
@@ -138,22 +137,45 @@ export function hk({ scene, camera }, ctx) {
   const tr = tribute(ctx, 9, 76);
   tr.position.x = -30;
   island.add(tr);
+  return island;
+}
+
+// A Symphony of Lights: lasers from the rooftops of centralSkyline placed at z.
+// flip: -1 when the skyline is turned round; lean: which way the beams tip.
+function symphony(scene, { z, x0 = 0, flip = 1, lean = -1 }) {
+  const lasers = [[-80, 150, '#3cff9b'], [0, 140, '#4aa8ff'], [70, 130, '#c86bff'], [-30, 76, '#3cff9b'], [120, 60, '#4aa8ff'], [-150, 55, '#ff4fa3']].map(([x, y, c], i) => {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 400, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    beam.geometry.translate(0, 200, 0);
+    const holder = new THREE.Group();
+    holder.position.set(x0 + x * flip, y, z);
+    holder.add(beam);
+    scene.add(holder);
+    return { holder, i };
+  });
+  return {
+    update(t) {
+      lasers.forEach(({ holder, i }) => {
+        holder.rotation.z = Math.sin(t * 0.7 + i * 1.3) * 0.6;
+        holder.rotation.x = lean * (0.35 - Math.cos(t * 0.5 + i) * 0.25);
+      });
+    },
+  };
+}
+
+export function hk({ scene, camera }, ctx) {
+  sky(scene, { top: '#03050f', mid: '#18214d', bottom: '#0a0f22', stars: 120, fog: ['#0d1430', 160, 900] });
+  scene.add(new THREE.HemisphereLight('#5a6cff', '#100a08', 0.6));
+  // Street light, so the red taxi and the green and white ferry keep their colours.
+  scene.add(new THREE.AmbientLight('#ffe9cc', 0.9));
+  scene.add(makeWater('#071226', 3000, 0.86));
+  const island = centralSkyline(ctx);
   island.position.z = -170;
   scene.add(island);
   const refl = mirror(island, 0.28);
   refl.position.z = -170;
   scene.add(refl);
   scene.add(makeHills({ count: 7, width: 800, z: -360, heights: [90, 170], color: '#0a0f1c', seed: 4 }));
-  // A Symphony of Lights: lasers from the rooftops.
-  const lasers = [[-80, 150, '#3cff9b'], [0, 140, '#4aa8ff'], [70, 130, '#c86bff'], [-30, 76, '#3cff9b'], [120, 60, '#4aa8ff'], [-150, 55, '#ff4fa3']].map(([x, y, c], i) => {
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 400, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    beam.geometry.translate(0, 200, 0);
-    const holder = new THREE.Group();
-    holder.position.set(x, y, -170);
-    holder.add(beam);
-    scene.add(holder);
-    return { holder, i };
-  });
+  const lasers = symphony(scene, { z: -170 });
   // The Star Ferry crossing the harbour.
   const ferry = new THREE.Group();
   const hull = new THREE.Mesh(new THREE.BoxGeometry(14, 1.8, 4), mat('#f2f1ea', { rough: 0.6 }));
@@ -205,12 +227,840 @@ export function hk({ scene, camera }, ctx) {
       street.update(t);
       taxi.position.z = 120 - t * 18;
       ferry.position.x = -70 + t * 6;
-      lasers.forEach(({ holder, i }) => {
-        holder.rotation.z = Math.sin(t * 0.7 + i * 1.3) * 0.6;
-        holder.rotation.x = -0.35 + Math.cos(t * 0.5 + i) * 0.25;
-      });
+      lasers.update(t);
       fw.update(t, dt);
       cam(t);
+    },
+  };
+}
+
+// ------------------------------------------------------------------ Hong Kong Grand Prix: the harbourfront at night
+
+// Advertising boards along a wall, one long repeating strip.
+function boards() {
+  const tex = canvasTexture(1024, 48, (g, w, h) => {
+    const panels = [['#de2910', '#ffffff', 'LIGHTS OUT'], ['#101218', '#ffd23d', '香港大獎賽'], ['#f4f4f4', '#101218', 'HONG KONG'], ['#101218', '#ffffff', 'GRAND PRIX']];
+    panels.forEach(([bg, fg, word], i) => {
+      g.fillStyle = bg;
+      g.fillRect(i * (w / 4), 0, w / 4, h);
+      g.fillStyle = fg;
+      g.font = '900 italic 30px Saira, "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(word, i * (w / 4) + w / 8, h / 2 + 1);
+    });
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+export function hkgp({ scene, camera }, ctx) {
+  const L = 2400;
+  sky(scene, { top: '#03050f', mid: '#1a2352', bottom: '#0c1226', stars: 90, fog: ['#0d1430', 220, 1100] });
+  // Moonlight off the harbour and floodlights over the track.
+  lights(scene, { sky: '#93a6ff', ground: '#2c2016', amb: 0.95, sun: '#ffeccc', sunI: 1.6, sunPos: [30, 60, -50] });
+  scene.add(new THREE.AmbientLight('#ffe9cc', 0.35));
+  scene.add(makeWater('#071226', 4000, 0.9));
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(L, 700), mat('#16171d', { rough: 0.9 }));
+  land.rotation.x = -Math.PI / 2;
+  land.position.set(0, 0.03, -12 + 350);
+  scene.add(land);
+  const track = makeTrack({ length: L, width: 13, color: '#33363e' });
+  track.position.y = 0.04;
+  scene.add(track);
+
+  // Concrete walls on both sides, boards facing the track.
+  const ads = boards();
+  ads.repeat.set(L / 40, 1);
+  const concrete = mat('#9aa0a8', { rough: 0.9 });
+  const board = new THREE.MeshStandardMaterial({ map: ads, roughness: 0.7, emissive: '#ffffff', emissiveMap: ads, emissiveIntensity: 0.35 });
+  for (const [z, face] of [[-8, 4], [8, 5]]) {
+    const faces = [concrete, concrete, concrete, concrete, concrete, concrete];
+    faces[face] = board;
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(L, 1.1, 0.45), faces);
+    wall.position.set(0, 0.6, z);
+    scene.add(wall);
+  }
+  // Floodlights on the city side, and lamps along the harbour wall.
+  for (let x = -L / 2 + 20; x < L / 2; x += 34) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 13, 6), mat('#5d636d', { metal: 0.6 }));
+    pole.position.set(x, 6.5, 9.4);
+    scene.add(pole);
+    const lamp = halo('#fff4dc', 3.6, 0.85);
+    lamp.position.set(x, 13.2, 9.4);
+    scene.add(lamp);
+    const low = halo('#ffd9a0', 1.4, 0.7);
+    low.position.set(x + 17, 1.6, -8.6);
+    scene.add(low);
+  }
+
+  // The waterfront grandstand, in red and white, and the city behind it.
+  const grand = makeCrowd({ rows: 9, cols: 260, colors: [ctx.car.color, '#ffffff', '#de2910', '#f2c230', '#2b4fa8', '#de2910'], flagColors: FLAG_COLORS.HK, flags: 0.3, seed: 8 });
+  grand.position.set(-40, 0.05, 10.5);
+  scene.add(grand);
+  const wheel = ferrisWheel(24, ['#ff3b3b', '#ff6b6b', '#ffd1d1', '#ff3b3b']);
+  wheel.position.set(70, 0, 46);
+  scene.add(wheel);
+  // The Convention Centre: a long low roof like a bird's wing, at the far end of the straight.
+  const hkcec = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#2c3442', { rough: 0.5, metal: 0.3 }));
+  hkcec.scale.set(1.9, 0.32, 0.8);
+  hkcec.position.set(330, 0, 40);
+  scene.add(hkcec);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(40, 0.35, 6, 64), glowMat('#bfe3ff'));
+  rim.rotation.x = Math.PI / 2;
+  rim.scale.set(1.9, 0.8, 1);
+  rim.position.set(330, 0.4, 40);
+  scene.add(rim);
+  const island = centralSkyline(ctx);
+  island.rotation.y = Math.PI;
+  island.position.z = 110;
+  scene.add(island);
+  // The Peak, well behind the towers.
+  scene.add(makeHills({ count: 8, width: 1600, z: 780, heights: [170, 260], color: '#0b1020', seed: 4 }));
+  const lasers = symphony(scene, { z: 110, flip: -1, lean: 1 });
+  // Kowloon across the water, with its reflection, and the city's lights on the harbour.
+  const kowloon = makeSkyline({ count: 70, width: 900, depth: 40, heights: [10, 48], seed: 31, lit: 0.5 });
+  const icc = new THREE.Mesh(new THREE.BoxGeometry(11, 118, 11), new THREE.MeshLambertMaterial({ color: '#1b2233', emissive: '#ffffff', emissiveMap: windowsTexture(52, { lit: 0.55, cool: '#d8ecff' }) }));
+  icc.position.set(-160, 59, -10);
+  kowloon.add(icc);
+  kowloon.position.z = -430;
+  scene.add(kowloon);
+  const kRefl = mirror(kowloon, 0.3);
+  kRefl.position.z = -430;
+  scene.add(kRefl);
+  const shimmer = canvasTexture(16, 256, (g, w, h) => {
+    for (let y = 0; y < h; y += 2) {
+      g.fillStyle = `rgba(255,255,255,${(y / h) ** 1.5 * (0.35 + 0.65 * ((y * 7919) % 13) / 13)})`;
+      g.fillRect(0, y, w, 1);
+    }
+  });
+  const rs = rand(17);
+  for (let i = 0; i < 26; i++) {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + rs() * 4, 60 + rs() * 70), new THREE.MeshBasicMaterial({ map: shimmer, color: ['#ffd58a', '#bfe3ff', '#ffffff', '#ff8a8a', '#c9a8ff'][i % 5], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+    strip.rotation.x = -Math.PI / 2;
+    // From the shore out towards the camera, brightest at the shore.
+    strip.geometry.translate(0, strip.geometry.parameters.height / 2, 0);
+    strip.position.set(-260 + i * 21 + rs() * 8, 0.06, -13);
+    scene.add(strip);
+  }
+
+  // The field: you lead, the others queue up behind on alternate lines.
+  const field = [{ ...ctx.car, helmet: ctx.helmet }, ...ctx.rivals.slice(0, 6).map((r) => ({ color: r.color, accent: r.accent }))];
+  const cars = field.map((c, i) => {
+    const m = makeCar(c);
+    scene.add(m);
+    m.position.z = i % 2 ? 1.9 : -1.9;
+    return { m, gap: i === 0 ? 0 : 9 + i * 7 + (i % 2) * 2 };
+  });
+  const lead = (t) => -150 + t * 70;
+
+  const fw = makeFireworks(scene, { size: 2.8 });
+  fireworksShow(scene, fw, { from: 3.6, n: 20, x: [-160, 200], y: [55, 110], z: 30, colors: ['#de2910', '#ffffff', '#ffd76a', ctx.car.color, '#ff7ac8'], gap: 0.26 });
+
+  // Trackside on the harbour wall as the pack goes by, then up over the water.
+  const shot1 = (t) => {
+    // On a tall phone screen, look up a little: less road, more grandstand and city.
+    const tall = camera.aspect < 0.8;
+    camera.position.set(lerp(16, 10, t / 3.2), lerp(1.0, 1.5, t / 3.2) + (tall ? 0.6 : 0), -6.2);
+    camera.lookAt(clamp(lead(t), -70, 80) + 4, tall ? 3.6 : 1.2, 0.6);
+    if (camera.fov !== 38) {
+      camera.fov = 38;
+      camera.updateProjectionMatrix();
+    }
+  };
+  const shot2 = cameraPath(camera, [
+    { t: 3.2, pos: [70, 4, -26], look: [170, 5, 6], fov: 44 },
+    { t: 5.8, pos: [40, 22, -120], look: [70, 26, 40], fov: 46 },
+    { t: 9.4, pos: [-10, 44, -250], look: [20, 44, 80], fov: 44 },
+  ]);
+  return {
+    duration: 9.4,
+    capAt: 3.6,
+    cues: [[0.5, 'go'], [1.1, 'go'], [3.8, 'win']],
+    update(t, dt) {
+      for (const c of cars) {
+        const x = lead(t) - c.gap;
+        c.m.position.x = x;
+        c.m.userData.spin(x);
+      }
+      grand.userData.update(t, 0.8);
+      wheel.userData.update(t);
+      lasers.update(t);
+      fw.update(t, dt);
+      if (t < 3.2) shot1(t);
+      else shot2(t);
+    },
+  };
+}
+
+// ------------------------------------------------------------------ Kai Tak: the secret race on the old runway
+
+// Lots of small lights in one draw call: [x, y, z] positions and [r, g, b] colours.
+function lightCloud(pos, cols, size, { opacity = 1, fog = false } = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot(), vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog }));
+}
+
+// The old runway: dark tarmac with the dashed centre line and the side stripes, repeating along x.
+function runwayTexture() {
+  const tex = canvasTexture(256, 128, (g, w, h) => {
+    g.fillStyle = '#24272e';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `rgba(255,255,255,${0.012 + (i % 5) * 0.006})`;
+      g.fillRect((i * 53) % w, (i * 29) % h, 30 + (i % 7) * 9, 5 + (i % 3) * 5);
+    }
+    g.fillStyle = '#d9dde3';
+    g.fillRect(0, h / 2 - 2, w * 0.55, 4);
+    g.fillRect(0, 7, w, 3);
+    g.fillRect(0, h - 10, w, 3);
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+// A jumbo jet as points, nose towards +x, about 70 long and 70 across: the drone
+// show's shape. Each point has a part, so the drones can be coloured by it.
+function jetShape() {
+  const pts = [];
+  const add = (x, y, z, part) => pts.push({ p: [x, y, z], part });
+  const L = 70;
+  for (let i = 0; i <= 44; i++) {
+    const u = i / 44; // tail to nose
+    const x = -L / 2 + u * L;
+    const rad = 3.3 * Math.min(1, 0.12 + u / 0.3, 0.3 + (1 - u) / 0.12);
+    const n = Math.max(6, Math.round(rad * 3.2));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      add(x, Math.sin(a) * rad, Math.cos(a) * rad, Math.abs(Math.sin(a)) < 0.35 && u > 0.15 && u < 0.95 ? 'stripe' : 'body');
+    }
+    // The upper deck over the front of the fuselage.
+    if (u > 0.66 && u < 0.92) for (let k = -2; k <= 2; k++) add(x, rad + 1.5 * Math.sin(((u - 0.66) / 0.26) * Math.PI), k * 0.9, 'body');
+  }
+  for (const side of [-1, 1]) {
+    // Wings, swept back from the middle, with a light at each tip.
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14;
+      const span = 3.5 + u * 31;
+      const chord = 13 * (1 - u) + 3.5 * u;
+      const steps = Math.max(2, Math.round(chord / 1.6));
+      for (let j = 0; j <= steps; j++) add(6 - u * 17 - (j / steps) * chord, -1.2 + u * 1.8, side * span, u > 0.93 ? (side < 0 ? 'red' : 'green') : 'body');
+    }
+    for (const e of [0.3, 0.62]) {
+      const span = 3.5 + e * 31;
+      for (let i = 0; i <= 5; i++) {
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          add(9 - e * 17 - i * 1.1, -3.4 + Math.sin(a) * 1.2, side * span + Math.cos(a) * 1.2, 'body');
+        }
+      }
+    }
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6;
+      const chord = 7 * (1 - u) + 2 * u;
+      for (let j = 0; j <= 3; j++) add(-L / 2 + 7 - u * 5 - (j / 3) * chord, 1.2, side * (1.5 + u * 11), 'body');
+    }
+  }
+  for (let i = 0; i <= 9; i++) {
+    const u = i / 9;
+    const chord = 11 * (1 - u) + 3 * u;
+    for (let j = 0; j <= 4; j++) add(-L / 2 + 10 - u * 8 - (j / 4) * chord, 2.5 + u * 13, 0, 'fin');
+  }
+  return pts;
+}
+
+// The orange and white checkerboard on the hill at Kowloon Tsai.
+function checkerboard() {
+  const tex = canvasTexture(160, 100, (g, w, h) => {
+    const n = 8;
+    const s = w / n;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < Math.ceil(h / s); j++) {
+        g.fillStyle = (i + j) % 2 ? '#ffffff' : '#ff5a1f';
+        g.fillRect(i * s, j * s, s, s);
+      }
+    }
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(80, 50), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+}
+
+// Lion Rock, the crouching lion above Kowloon, as a flat silhouette: its head at
+// the west end (on the left, seen from Kai Tak), the face a steep drop, the back
+// sloping away east.
+function lionRock(color = '#0b0e1c') {
+  const s = new THREE.Shape();
+  [[-640, 0], [-560, 34], [-522, 96], [-494, 176], [-472, 246], [-452, 304], [-430, 354], [-398, 392], [-356, 414], [-312, 414], [-276, 398], [-252, 372], [-226, 358], [-170, 352], [-90, 340], [10, 318], [120, 288], [240, 248], [380, 198], [520, 138], [660, 72], [800, 0]]
+    .forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  return new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color, fog: false }));
+}
+
+// Many copies of one shape in one draw call: [x, y, z, sx, sy, sz] for each.
+function instanced(geo, material, list) {
+  const m = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
+  const o = new THREE.Object3D();
+  list.forEach(([x, y, z, sx = 1, sy = 1, sz = 1], i) => {
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.updateMatrix();
+    m.setMatrixAt(i, o.matrix);
+  });
+  m.count = list.length;
+  return m;
+}
+
+// Kowloon City under the old approach: tenement blocks with water tanks, stair
+// huts and aerials on the roofs, neon signs on the walls and the streets glowing
+// orange between them. Blocks come in three heights, one draw call each.
+function kowloonCity(scene, { x0, x1, z0, z1, clear, sees, seed = 5 }) {
+  const r = rand(seed);
+  const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const roof = mat('#24262d', { rough: 1 });
+  const kinds = [[14, 20, 10], [20, 27, 13], [27, 35, 16]].map(([lo, hi, rows], k) => {
+    const wall = new THREE.MeshLambertMaterial({ color: '#1c1e26', emissive: '#ffffff', emissiveMap: windowsTexture(seed * 11 + k, { lit: 0.55, warm: '#ffcf8a', cool: '#d6ecff', cols: 10, rows }) });
+    return { lo, hi, mats: [wall, wall, roof, roof, wall, wall], list: [] };
+  });
+  const tanks = [];
+  const huts = [];
+  const masts = [];
+  const fronts = [];
+  const cell = 26;
+  for (let x = x0; x < x1; x += cell) {
+    for (let z = z0; z < z1; z += cell) {
+      if (r() < 0.1 || clear?.(x + cell / 2, z + cell / 2)) continue;
+      const w = 14 + r() * 8;
+      const d = 14 + r() * 8;
+      const h = 14 + r() * 21;
+      const cx = x + w / 2 + r() * (cell - w);
+      const cz = z + d / 2 + r() * (cell - d);
+      kinds[h < 20 ? 0 : h < 27 ? 1 : 2].list.push([cx, 0, cz, w, h, d]);
+      if (r() < 0.75) tanks.push([cx + (r() - 0.5) * w * 0.5, h, cz + (r() - 0.5) * d * 0.5]);
+      if (r() < 0.5) huts.push([cx + (r() - 0.5) * w * 0.4, h, cz + (r() - 0.5) * d * 0.4]);
+      if (r() < 0.6) masts.push([cx + (r() - 0.5) * w * 0.6, h, cz + (r() - 0.5) * d * 0.6]);
+      fronts.push({ x: cx + w / 2, z: cz, h, d });
+    }
+  }
+  for (const k of kinds) scene.add(instanced(unit, k.mats, k.list));
+  scene.add(instanced(new THREE.CylinderGeometry(1.7, 1.7, 2.8, 10).translate(0, 1.4, 0), mat('#4a525e', { rough: 0.7 }), tanks));
+  scene.add(instanced(new THREE.BoxGeometry(4.5, 3, 4.5).translate(0, 1.5, 0), mat('#2c2f38', { rough: 0.9 }), huts));
+  // Fishbone TV aerials, every one in a single set of lines.
+  const seg = [];
+  for (const [x, y, z] of masts) {
+    seg.push(x, y, z, x, y + 6, z);
+    for (let k = 0; k < 4; k++) seg.push(x - 1.4, y + 2.5 + k * 1.1, z, x + 1.4, y + 2.5 + k * 1.1, z);
+  }
+  const aer = new THREE.BufferGeometry();
+  aer.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+  scene.add(new THREE.LineSegments(aer, new THREE.LineBasicMaterial({ color: '#8a919c' })));
+  // The streets: an orange glow in the gaps between the blocks.
+  const glow = canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff9a3c';
+    for (let i = 0; i < 8; i++) {
+      g.fillRect(i * 32 + 27, 0, 4, h);
+      g.fillRect(0, i * 32 + 27, w, 4);
+    }
+  });
+  glow.wrapS = glow.wrapT = THREE.RepeatWrapping;
+  glow.repeat.set((x1 - x0) / 208, (z1 - z0) / 208);
+  const streets = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+  streets.rotation.x = -Math.PI / 2;
+  streets.position.set((x0 + x1) / 2, 0.2, (z0 + z1) / 2);
+  scene.add(streets);
+  // Neon on the walls that face the runway, the old shop signs of Kowloon.
+  const words = ['茶餐廳', '大押', '涼茶', '金行', '冰室', '酒家', '麻雀', '九龍城', '雀館', '小菜', '燒臘', '士多'];
+  const signs = [];
+  const near = fronts.filter((f) => f.h > 18 && sees && f.x < sees[0] - 12).sort((a, b) => Math.hypot(a.x - sees[0], a.z - sees[2]) - Math.hypot(b.x - sees[0], b.z - sees[2])).slice(0, 12);
+  const east = fronts.filter((f) => f.h > 18).sort((a, b) => b.x - a.x).slice(0, 5);
+  const fr = [...near, ...east];
+  for (let i = 0; i < fr.length; i++) {
+    const f = fr[i];
+    const word = words[i % words.length];
+    const sign = neonSign(word, NEON[i % NEON.length], { vertical: true, w: 3 + [...word].length * 2.4, h: 2.4 });
+    sign.rotation.y = Math.PI / 2;
+    sign.position.set(f.x + 0.6, 5 + r() * (f.h - 12), f.z + (r() - 0.5) * f.d * 0.6);
+    scene.add(sign);
+    signs.push(sign);
+  }
+  return {
+    update(t) {
+      for (const s of signs) s.material.color.setScalar(Math.sin(t * 19 + s.userData.flicker * 7) > 0.96 ? 0.3 : 1);
+    },
+  };
+}
+
+// A red-sailed junk, the oldest picture of Victoria Harbour, bow towards -z.
+function junk() {
+  const g = new THREE.Group();
+  const side = new THREE.Shape();
+  [[-15, 3.4], [-12.5, 0.4], [10, 0], [14.5, 3.8], [11.5, 3.2], [-11.5, 3.6]].forEach(([x, y], i) => (i ? side.lineTo(x, y) : side.moveTo(x, y)));
+  const hullGeo = new THREE.ExtrudeGeometry(side, { depth: 6, bevelEnabled: false });
+  hullGeo.translate(0, 0, -3);
+  const hull = new THREE.Mesh(hullGeo, mat('#3d2416', { rough: 0.8 }));
+  g.add(hull);
+  const sailMat = new THREE.MeshStandardMaterial({ color: '#e0442a', roughness: 0.7, emissive: '#8a1c0c', side: THREE.DoubleSide });
+  const batten = mat('#2a160c');
+  for (const [x, h, w] of [[-7.5, 14, 8], [0.5, 19, 10.5], [8.5, 12, 7]]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, h + 4, 6), batten);
+    mast.position.set(x, (h + 4) / 2 + 2, 0);
+    g.add(mast);
+    // A fan-shaped batten sail, aft of the mast.
+    const sail = new THREE.Shape();
+    [[0, 0], [w * 0.95, 0.6], [w * 1.2, h * 0.55], [w * 0.9, h], [0.2, h * 0.92]].forEach(([sx, sy], i) => (i ? sail.lineTo(sx, sy) : sail.moveTo(sx, sy)));
+    const sm = new THREE.Mesh(new THREE.ShapeGeometry(sail), sailMat);
+    sm.position.set(x, 4.5, 0);
+    sm.scale.x = -1;
+    g.add(sm);
+    for (let k = 1; k < 6; k++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w * (1 + 0.2 * Math.sin((k / 6) * Math.PI)), 0.38, 0.3), batten);
+      b.position.set(x - (w * (1 + 0.2 * Math.sin((k / 6) * Math.PI))) / 2, 4.5 + (k / 6) * h, 0.05);
+      g.add(b);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const l = halo('#ffcf7a', 1.4, 0.85);
+    l.position.set(-11 + i * 4.4, 4.4, 3.2);
+    g.add(l);
+  }
+  // Seen side-on from the runway, sailing across the bay.
+  g.rotation.y = Math.PI / 2;
+  return g;
+}
+
+// The start gantry's board.
+function kaiTakBoard() {
+  const tex = canvasTexture(512, 80, (g, w, h) => {
+    g.fillStyle = '#c8102e';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff';
+    g.textBaseline = 'middle';
+    g.textAlign = 'right';
+    g.font = '900 52px "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    g.fillText('啟德', w / 2 - 14, h / 2 + 2);
+    g.textAlign = 'left';
+    g.font = '900 italic 48px Saira, sans-serif';
+    g.fillText('KAI TAK', w / 2 + 6, h / 2 + 2);
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(20, 3.1), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
+}
+
+// Where the drone jet is: a curve over the checkerboard and Kowloon City onto the
+// runway (the old approach, turn and all), then down the runway ahead of the cars.
+function jetPath(t) {
+  const P = [[-2600, 210, 620], [-2180, 160, 290], [-1880, 92, 22], [-1540, 70, 18]];
+  if (t <= 2.4) {
+    const u = t / 2.4;
+    const b = [(1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3];
+    return [0, 1, 2].map((k) => b.reduce((s, w, i) => s + w * P[i][k], 0));
+  }
+  const fast = Math.min(t, 4.6) - 2.4;
+  const slow = Math.max(0, t - 4.6);
+  const x = -1540 + 160 * fast + 90 * slow;
+  const y = t < 4.6 ? lerp(70, 45, fast / 2.2) : lerp(45, 30, smooth(Math.min(1, slow / 5.8)));
+  const z = lerp(18, 0, Math.min(1, fast / 2.2));
+  return [x, y, z];
+}
+
+export function kaitak({ scene, camera }, ctx) {
+  const X0 = -1250;
+  const X1 = 1350;
+  const L = X1 - X0;
+  const MID = (X0 + X1) / 2;
+  const dome = sky(scene, { top: '#0a0f2e', mid: '#3d2d68', bottom: '#201638', stars: 60, fog: ['#1f1b46', 520, 3200] });
+  lights(scene, { sky: '#9aa6ff', ground: '#2a1f16', amb: 1.05, sun: '#ffe6c4', sunI: 1.7, sunPos: [-60, 80, 50] });
+  scene.add(new THREE.AmbientLight('#ffe2c0', 0.45));
+  scene.add(makeWater('#0e1c3e', 7000, 0.86));
+
+  // ------------------------------------------------ the runway
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(L + 300, 150), mat('#16171d', { rough: 0.95 }));
+  land.rotation.x = -Math.PI / 2;
+  land.position.set(MID, 0.03, -20);
+  scene.add(land);
+  const tex = runwayTexture();
+  tex.repeat.set(L / 60, 1);
+  const runway = new THREE.Mesh(new THREE.PlaneGeometry(L, 46), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+  runway.rotation.x = -Math.PI / 2;
+  runway.position.set(MID, 0.05, 0);
+  scene.add(runway);
+  const START = -1185;
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(3, 30), new THREE.MeshBasicMaterial({ map: canvasTexture(16, 160, (g, w, h) => {
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 20; j++) {
+        g.fillStyle = (i + j) % 2 ? '#111' : '#eee';
+        g.fillRect(i * (w / 2), j * (h / 20), w / 2, h / 20);
+      }
+    }
+  }) }));
+  line.rotation.x = -Math.PI / 2;
+  line.position.set(START - 6, 0.07, 0);
+  scene.add(line);
+  // Edge lights all the way to the cruise terminal, green across the threshold.
+  const edge = [];
+  const edgeC = [];
+  for (let x = X0; x <= X1; x += 11) {
+    for (const z of [-23.5, 23.5]) {
+      edge.push(x, 0.5, z);
+      edgeC.push(1, 0.9, 0.7);
+    }
+  }
+  for (let z = -22; z <= 22; z += 3) {
+    edge.push(X0, 0.5, z);
+    edgeC.push(0.3, 1, 0.45);
+  }
+  scene.add(lightCloud(edge, edgeC, 1.6));
+  // Floodlights on masts down both sides.
+  const masts = [];
+  const flood = [];
+  const floodC = [];
+  for (let x = X0 + 30; x < X1; x += 64) {
+    for (const z of [-31, 31]) {
+      masts.push([x, 0, z]);
+      flood.push(x, 15, z);
+      floodC.push(1, 0.95, 0.85);
+    }
+  }
+  scene.add(instanced(new THREE.CylinderGeometry(0.16, 0.2, 15, 5).translate(0, 7.5, 0), mat('#5d636d', { metal: 0.6 }), masts));
+  scene.add(lightCloud(flood, floodC, 8, { opacity: 0.9 }));
+
+  // The start lights, under a board that says where you are.
+  const gantry = new THREE.Group();
+  const steel = mat('#4a505a', { metal: 0.6, rough: 0.5 });
+  for (const z of [-13, 13]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9.5, 0.5), steel);
+    post.position.set(0, 4.75, z);
+    gantry.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 26.5), mat('#202329'));
+  beam.position.set(0, 7.6, 0);
+  gantry.add(beam);
+  const board = kaiTakBoard();
+  board.rotation.y = Math.PI / 2;
+  board.position.set(0.35, 9.9, 0);
+  gantry.add(board);
+  const reds = [];
+  for (let k = 0; k < 5; k++) {
+    for (const y of [7.3, 7.95]) {
+      const l = halo('#ff2a1a', 1.7, 0);
+      l.position.set(0.5, y, -4 + k * 2);
+      gantry.add(l);
+      reds.push({ l, on: 3.0 + k * 0.25 });
+    }
+  }
+  gantry.position.x = START;
+  scene.add(gantry);
+
+  // ------------------------------------------------ Kowloon City and the approach
+  const CAM = [-1698, 25.8, 72];
+  const city = kowloonCity(scene, { x0: -1990, x1: -1300, z0: -240, z1: 260, clear: (x, z) => Math.hypot(x - CAM[0], z - CAM[2]) < 22 || x > -1330, sees: CAM, seed: 6 });
+  // Our own roof: parapet, water tank, aerial and the washing out on a bamboo pole.
+  const home = new THREE.Group();
+  const homeWall = new THREE.MeshLambertMaterial({ color: '#1c1e26', emissive: '#ffffff', emissiveMap: windowsTexture(91, { lit: 0.5, cols: 9, rows: 12 }) });
+  const homeRoof = mat('#2a2c33', { rough: 1 });
+  const block = new THREE.Mesh(new THREE.BoxGeometry(24, 24, 22), [homeWall, homeWall, homeRoof, homeRoof, homeWall, homeWall]);
+  block.position.y = 12;
+  home.add(block);
+  const ledge = mat('#3a3d46', { rough: 1 });
+  for (const [x, z, w, d] of [[0, -11, 24, 0.4], [0, 11, 24, 0.4], [-12, 0, 0.4, 22], [12, 0, 0.4, 22]]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), ledge);
+    p.position.set(x, 24.55, z);
+    home.add(p);
+  }
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3, 12), mat('#56606d', { rough: 0.6 }));
+  tank.position.set(-6, 25.5, -6);
+  home.add(tank);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 9, 6), mat('#c9b27a', { rough: 0.8 }));
+  pole.rotation.z = Math.PI / 2;
+  pole.position.set(-6, 26.6, 8);
+  home.add(pole);
+  const clothes = ['#e8473c', '#f4f1e8', '#3c6fe0', '#f2c230', '#ff8fb3', '#3fb27f'].map((c, i) => {
+    const piece = new THREE.Mesh(new THREE.PlaneGeometry(0.75 + (i % 3) * 0.2, 1 + (i % 2) * 0.35), mat(c, { rough: 0.9, side: THREE.DoubleSide }));
+    piece.geometry.translate(0, -0.55, 0);
+    piece.position.set(-9.6 + i * 1.3, 26.55, 8);
+    home.add(piece);
+    return piece;
+  });
+  home.position.set(CAM[0] - 2, 0, CAM[2] - 2);
+  scene.add(home);
+  // Lead-in lights on the rooftops along the curve, flashing in turn towards the runway.
+  const lead = [];
+  const leadC = [];
+  const LEAD = 22;
+  for (let i = 0; i < LEAD; i++) {
+    const [x, , z] = jetPath(0.9 + (i / LEAD) * 1.5);
+    lead.push(x, 37, z);
+    leadC.push(1, 1, 1);
+  }
+  const leadIn = lightCloud(lead, leadC, 5);
+  scene.add(leadIn);
+  const leadCol = leadIn.geometry.attributes.color;
+
+  // The checkerboard on its hill at Kowloon Tsai, and Lion Rock behind.
+  const hill = new THREE.Mesh(new THREE.ConeGeometry(170, 130, 9), mat('#0e1420', { rough: 1, flat: true }));
+  hill.position.set(-2260, 63, 310);
+  scene.add(hill);
+  const board2 = checkerboard();
+  board2.position.set(-2190, 88, 268);
+  board2.lookAt(CAM[0], CAM[1], CAM[2]);
+  scene.add(board2);
+  const boardGlow = halo('#ffb37a', 170, 0.2);
+  boardGlow.position.set(-2185, 88, 266);
+  scene.add(boardGlow);
+  const lion = lionRock();
+  lion.position.set(-3300, -10, 160);
+  lion.lookAt(CAM[0], 60, CAM[2]);
+  scene.add(lion);
+  scene.add(makeHills({ count: 9, width: 2600, z: 0, heights: [150, 240], color: '#090d18', seed: 9 }).translateZ(-1050).translateX(-600));
+
+  // ------------------------------------------------ the city around the bay
+  const stadium = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(64, 70, 24, 40, 1, true), new THREE.MeshLambertMaterial({ color: '#1c2230', emissive: '#ffffff', emissiveMap: windowsTexture(73, { lit: 0.35, cool: '#cfe6ff', cols: 40, rows: 4 }) }));
+  bowl.position.y = 12;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(66, 66, 1.2, 40), mat('#2a3242', { metal: 0.4, rough: 0.4 }));
+  lid.position.y = 24.6;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(66, 0.7, 6, 80), glowMat('#bfe3ff'));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 25.4;
+  stadium.add(bowl, lid, ring);
+  stadium.scale.set(1.25, 1, 1);
+  stadium.position.set(-1000, 0, -235);
+  scene.add(stadium);
+  const towerWall = new THREE.MeshLambertMaterial({ color: '#1a1d26', emissive: '#ffffff', emissiveMap: windowsTexture(71, { lit: 0.6, cols: 10, rows: 26 }) });
+  const tr2 = rand(71);
+  const towers = [];
+  for (let x = -1040; x < 60; x += 70 + tr2() * 30) towers.push([x, 0, -104 - tr2() * 24, 24 + tr2() * 8, 52 + tr2() * 36, 20 + tr2() * 6]);
+  scene.add(instanced(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), [towerWall, towerWall, mat('#2a2c33'), mat('#2a2c33'), towerWall, towerWall], towers));
+  const kwunTong = makeSkyline({ count: 70, width: 1900, depth: 60, heights: [24, 100], seed: 61, lit: 0.55 });
+  kwunTong.position.set(300, 0, -480);
+  scene.add(kwunTong);
+  const ktRefl = mirror(kwunTong, 0.28);
+  ktRefl.position.copy(kwunTong.position);
+  scene.add(ktRefl);
+  const hungHom = makeSkyline({ count: 50, width: 1500, depth: 40, heights: [12, 56], seed: 62, lit: 0.5 });
+  hungHom.position.set(-300, 0, 430);
+  scene.add(hungHom);
+  const hhRefl = mirror(hungHom, 0.28);
+  hhRefl.position.copy(hungHom.position);
+  scene.add(hhRefl);
+  const island = centralSkyline(ctx);
+  island.scale.setScalar(1.6);
+  island.position.set(1300, 0, 420);
+  island.lookAt(-900, 0, 100);
+  scene.add(island);
+  const isRefl = mirror(island, 0.3);
+  isRefl.position.copy(island.position);
+  isRefl.rotation.copy(island.rotation);
+  scene.add(isRefl);
+  const lasers = symphony(scene, { z: 420, x0: 1300, flip: -1, lean: 1 });
+  const peaks = makeHills({ count: 9, width: 3000, z: 0, heights: [220, 330], color: '#0a0f1d', seed: 12 });
+  peaks.position.set(1300, 0, 820);
+  scene.add(peaks);
+  // The cruise terminal at the tip, with a ship alongside.
+  const terminal = new THREE.Mesh(new THREE.BoxGeometry(220, 12, 48), new THREE.MeshLambertMaterial({ color: '#1b2230', emissive: '#ffffff', emissiveMap: windowsTexture(81, { lit: 0.5, cols: 30, rows: 3 }) }));
+  terminal.position.set(X1 + 60, 6, 0);
+  scene.add(terminal);
+  const tRoof = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 220, 24, 1, false, 0, Math.PI), mat('#2f8f73', { rough: 0.5, metal: 0.3, emissive: '#0d3a2c' }));
+  tRoof.rotation.z = Math.PI / 2;
+  // A low arch: the local x axis is the height once the cylinder lies along the runway.
+  tRoof.scale.set(0.35, 1, 1);
+  tRoof.position.set(X1 + 60, 12, 0);
+  scene.add(tRoof);
+  const ship = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(260, 16, 30), mat('#eef0f2', { rough: 0.5 }));
+  hull.position.y = 8;
+  const decks = new THREE.Mesh(new THREE.BoxGeometry(220, 22, 26), new THREE.MeshLambertMaterial({ color: '#d8dde4', emissive: '#ffffff', emissiveMap: windowsTexture(83, { lit: 0.8, warm: '#ffe2a8', cols: 60, rows: 7 }) }));
+  decks.position.set(-10, 27, 0);
+  ship.add(hull, decks);
+  ship.position.set(X1 + 40, 0, 58);
+  scene.add(ship);
+  // The Star Ferry, green and white, and a few sampans with lanterns.
+  const ferry = new THREE.Group();
+  const fHull = new THREE.Mesh(new THREE.BoxGeometry(22, 2.4, 6.5), mat('#f2f1ea', { rough: 0.6 }));
+  fHull.position.y = 1.2;
+  const fDeck = new THREE.Mesh(new THREE.BoxGeometry(19, 2.4, 6), mat('#2f7d4f', { rough: 0.6, emissive: '#0f2a19' }));
+  fDeck.position.y = 3.6;
+  const fRoof = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.4, 6.4), mat('#f2f1ea'));
+  fRoof.position.y = 5;
+  ferry.add(fHull, fDeck, fRoof);
+  for (let i = 0; i < 8; i++) {
+    const l = halo('#ffe4a8', 1.5, 0.85);
+    l.position.set(-8 + i * 2.3, 3.6, 3.2);
+    ferry.add(l);
+  }
+  ferry.position.set(-640, 0, 250);
+  scene.add(ferry);
+  const sampans = [[-980, 210], [-520, 150], [-300, 330], [-860, 380]].map(([x, z], i) => {
+    const b = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(9, 1.4, 3), mat('#4a3020', { rough: 0.8 }));
+    hull.position.y = 0.7;
+    const lamp = halo(i % 2 ? '#ffb36b' : '#ff6b6b', 3.2, 0.9);
+    lamp.position.y = 3;
+    b.add(hull, lamp);
+    b.position.set(x, 0, z);
+    scene.add(b);
+    return b;
+  });
+  // The junk, crossing the bay beside the runway.
+  const boat = junk();
+  boat.position.set(-790, 0, 150);
+  scene.add(boat);
+  // City lights on the water, from both shores towards the runway.
+  const shimmer = canvasTexture(16, 256, (g, w, h) => {
+    for (let y = 0; y < h; y += 2) {
+      g.fillStyle = `rgba(255,255,255,${(y / h) ** 1.5 * (0.35 + 0.65 * ((y * 7919) % 13) / 13)})`;
+      g.fillRect(0, y, w, 1);
+    }
+  });
+  const rs = rand(23);
+  for (let i = 0; i < 64; i++) {
+    const far = i % 2 ? 1 : -1;
+    const len = 110 + rs() * 170;
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(2 + rs() * 5, len), new THREE.MeshBasicMaterial({ map: shimmer, color: ['#ffd58a', '#bfe3ff', '#ffffff', '#ff9a8a', '#c9a8ff'][i % 5], transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+    strip.rotation.x = -Math.PI / 2;
+    strip.geometry.translate(0, len / 2, 0);
+    if (far < 0) strip.rotation.z = Math.PI;
+    const fromIsland = far > 0 && i % 4 === 1 && i > 20;
+    if (fromIsland) strip.scale.y = 2.6;
+    if (fromIsland) strip.scale.y = 1.1;
+    strip.position.set(fromIsland ? 1000 + (i % 24) * 26 : -1100 + Math.floor(i / 2) * 70 + rs() * 30, 0.06, fromIsland ? 380 : far > 0 ? 415 : -465);
+    scene.add(strip);
+  }
+  const fw = makeFireworks(scene, { size: 3 });
+  fireworksShow(scene, fw, { from: 6.9, n: 28, x: [500, 1500], y: [100, 190], z: 300, colors: ['#de2910', '#ffffff', '#ffd76a', ctx.car.color, '#ff7ac8'], gap: 0.13 });
+
+  // ------------------------------------------------ the drone show and the field
+  // A jumbo jet in the driver's colours, flown by drones: the old landing, over the
+  // rooftops and the checkerboard turn, then down the runway ahead of the cars.
+  const shape = jetShape();
+  const n = shape.length;
+  const car = new THREE.Color(ctx.car.color);
+  const fin = new THREE.Color(ctx.helmet.c2);
+  const cols = [];
+  for (const { part } of shape) {
+    const c = part === 'stripe' ? car : part === 'fin' ? fin : part === 'red' ? new THREE.Color('#ff3030') : part === 'green' ? new THREE.Color('#33ff77') : new THREE.Color('#eaf4ff');
+    cols.push(c.r, c.g, c.b);
+  }
+  const drones = lightCloud(new Array(n * 3).fill(0), cols, 2.7);
+  // The points move every frame, so their bounds from the first frame mean nothing.
+  drones.frustumCulled = false;
+  scene.add(drones);
+  const dpos = drones.geometry.attributes.position;
+  const landing = [halo('#ffffff', 12, 0), halo('#ffffff', 12, 0)];
+  const beacon = halo('#ff2a2a', 6, 0);
+  for (const hh of [...landing, beacon]) scene.add(hh);
+  const S = 1.35;
+  const rot = new THREE.Matrix4();
+  const tmp = new THREE.Vector3();
+  const heading = (t) => {
+    const [ax, , az] = jetPath(t);
+    const [bx, , bz] = jetPath(t + 0.05);
+    return Math.atan2(bz - az, bx - ax);
+  };
+  const placeJet = (t) => {
+    const [cx, cy, cz] = jetPath(t);
+    const yaw = heading(t);
+    // Bank into the turn, the way the jumbos did over Kowloon City.
+    const turn = (heading(t + 0.05) - heading(t - 0.05)) / 0.1;
+    const roll = clamp(turn * 0.45, -0.6, 0.6);
+    rot.makeRotationY(-yaw).multiply(new THREE.Matrix4().makeRotationX(roll));
+    for (let i = 0; i < n; i++) {
+      const [px, py, pz] = shape[i].p;
+      tmp.set(px * S, py * S, pz * S).applyMatrix4(rot);
+      dpos.setXYZ(i, cx + tmp.x, cy + tmp.y, cz + tmp.z);
+    }
+    dpos.needsUpdate = true;
+    landing.forEach((hh, k) => {
+      tmp.set(9 * S, -2 * S, (k ? 6 : -6) * S).applyMatrix4(rot);
+      hh.position.set(cx + tmp.x, cy + tmp.y, cz + tmp.z);
+      hh.material.opacity = 0.95;
+    });
+    tmp.set(-4 * S, 4.6 * S, 0).applyMatrix4(rot);
+    beacon.position.set(cx + tmp.x, cy + tmp.y, cz + tmp.z);
+    beacon.material.opacity = Math.sin(t * 9) > 0.6 ? 0.95 : 0.1;
+    return [cx, cy, cz];
+  };
+
+  const field = [{ ...ctx.car, helmet: ctx.helmet }, ...ctx.rivals.slice(0, 6).map((r) => ({ color: r.color, accent: r.accent }))];
+  const cars = field.map((c, i) => {
+    const m = makeCar(c);
+    scene.add(m);
+    m.position.z = i % 2 ? 2.6 : -2.6;
+    return { m, gap: i === 0 ? 0 : 7 + i * 7 + (i % 2) * 2 };
+  });
+  // On the grid until lights out at 4.6 s, then away down the runway.
+  const GO = 4.6;
+  const leadX = (t) => (t < GO ? START - 10 : t < GO + 1.11 ? START - 10 + 45 * (t - GO) ** 2 : START - 10 + 55.4 + 100 * (t - GO - 1.11));
+  const carX = (t, gap) => leadX(t) - gap * (t < GO ? 0.55 : 0.55 + 0.45 * smooth(Math.min(1, (t - GO) / 2)));
+
+  // ------------------------------------------------ the shots
+  const fov = (f) => {
+    if (camera.fov !== f) {
+      camera.fov = f;
+      camera.updateProjectionMatrix();
+    }
+  };
+  const look = new THREE.Vector3();
+  // A rooftop in Kowloon City: the checkerboard, Lion Rock, and the jet coming over.
+  const shot1 = (t) => {
+    const tall = camera.aspect < 0.8;
+    camera.position.set(...CAM);
+    const ahead = jetPath(t + 0.35);
+    const w = smooth(seg(t, 0.5, 1.5));
+    look.set(lerp(-2150, ahead[0], w), lerp(tall ? 92 : 130, ahead[1], w), lerp(tall ? 230 : 170, ahead[2], w));
+    // Never straight up: keep the view below about 55 degrees.
+    const dx = look.x - CAM[0];
+    const dz = look.z - CAM[2];
+    const flat = Math.hypot(dx, dz);
+    look.y = Math.min(look.y, CAM[1] + flat * 1.4);
+    camera.lookAt(look);
+    fov(tall ? 68 : 58);
+  };
+  // Beside the grid as the lights come on, the jet comes over and the field goes.
+  const shot2 = (t) => {
+    const tall = camera.aspect < 0.8;
+    camera.position.set(lerp(-1114, -1104, seg(t, 2.6, 6.6)), 2.0 + (tall ? 0.6 : 0), 20);
+    camera.lookAt(-1210, tall ? 18 : 15, -4);
+    fov(tall ? 66 : 52);
+  };
+  const wide = cameraPath(camera, [
+    { t: 6.6, pos: [-1182, 5.5, 18], look: [-950, 12, 0], fov: 50 },
+    { t: 8.5, pos: [-1080, 34, 70], look: [-700, 32, -6], fov: 50 },
+    { t: 10.4, pos: [-900, 62, 105], look: [-420, 22, 30], fov: 50 },
+  ]);
+  const tallWide = cameraPath(camera, [
+    { t: 6.6, pos: [-1182, 5.5, 18], look: [-950, 14, 0], fov: 64 },
+    { t: 8.5, pos: [-1090, 38, 62], look: [-700, 30, -6], fov: 64 },
+    { t: 10.4, pos: [-930, 70, 95], look: [-480, 26, 40], fov: 64 },
+  ]);
+  return {
+    duration: 10.4,
+    capAt: 7.0,
+    cues: [[0.9, 'jet'], [3.0, 'light'], [3.25, 'light'], [3.5, 'light'], [3.75, 'light'], [4.0, 'light'], [GO, 'go'], [GO + 0.5, 'go'], [7.2, 'win']],
+    update(t, dt) {
+      placeJet(t);
+      for (const r of reds) r.l.material.opacity = t >= r.on && t < GO ? 0.95 : 0;
+      for (const c of cars) {
+        const x = carX(t, c.gap);
+        c.m.position.x = x;
+        c.m.userData.spin(x);
+      }
+      // The lead-in lights run towards the runway, one after another.
+      const k = Math.floor(t * 14) % LEAD;
+      for (let i = 0; i < LEAD; i++) leadCol.setXYZ(i, ...(i === k || i === (k + 1) % LEAD ? [1, 1, 1] : [0.25, 0.22, 0.18]));
+      leadCol.needsUpdate = true;
+      clothes.forEach((c, i) => (c.rotation.x = Math.sin(t * 2.3 + i * 0.9) * 0.18));
+      boat.position.z = 150 - t * 2.5;
+      boat.position.y = Math.sin(t * 1.3) * 0.25;
+      ferry.position.x = -640 + t * 5;
+      sampans.forEach((b, i) => (b.position.y = Math.sin(t * 1.6 + i) * 0.2));
+      city.update(t);
+      lasers.update(t);
+      fw.update(t, dt);
+      if (t < 2.6) shot1(t);
+      else if (t < 6.6) shot2(t);
+      else (camera.aspect < 0.8 ? tallWide : wide)(t);
+      dome.position.copy(camera.position);
     },
   };
 }
@@ -232,7 +1082,7 @@ function sakura(seed) {
   return g;
 }
 
-function ferrisWheel(radius = 22) {
+function ferrisWheel(radius = 22, cols = ['#ff7a8a', '#ffd166', '#7bd3ff', '#9be58a', '#c79bff', '#ffffff']) {
   const g = new THREE.Group();
   const steel = mat('#e9edf2', { rough: 0.4, metal: 0.5 });
   const wheel = new THREE.Group();
@@ -242,7 +1092,6 @@ function ferrisWheel(radius = 22) {
   wheel.add(new THREE.Mesh(new THREE.TorusGeometry(radius * 0.92, 0.2, 6, 64), steel));
   const N = 24;
   const cars = [];
-  const cols = ['#ff7a8a', '#ffd166', '#7bd3ff', '#9be58a', '#c79bff', '#ffffff'];
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
     const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.12, radius, 0.12), steel);

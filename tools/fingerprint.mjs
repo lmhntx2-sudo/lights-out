@@ -6,7 +6,9 @@
 //   node tools/fingerprint.mjs /tmp/old 40 en
 //   node tools/fingerprint.mjs . 40 en
 //
-// Usage: node tools/fingerprint.mjs [root=.] [careers=40] [lang=en]
+// Usage: node tools/fingerprint.mjs [root=.] [careers=40] [lang=en] [cv]
+// With cv, every career starts on that content version instead of the newest,
+// so a copy that adds a version can show that the older ones play as before.
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
@@ -14,6 +16,7 @@ import { resolve, join } from 'node:path';
 const root = resolve(process.argv[2] || '.');
 const N = Number(process.argv[3] || 40);
 const lang = process.argv[4] || 'en';
+const cv = process.argv[5] ? Number(process.argv[5]) : null;
 const imp = (p) => import(pathToFileURL(join(root, p)).href);
 const { newGame, prompt, advance, choose, pickOffer, autoPick, skipToDecision, simToSeasonEnd } = await imp('js/engine/game.js');
 const { NATIONS } = await imp('js/data/nations.js');
@@ -26,6 +29,7 @@ const BK = Object.keys(BACKGROUNDS);
 const setup = (i) => ({
   seed: `fp-${i}`, first: 'Test', last: 'Driver', nat: NATIONS[(i * 7) % NATIONS.length].id,
   style: SK[i % SK.length], bg: BK[(i >> 1) % BK.length], helmet: { c1: '#F2F2F2', c2: '#E8002D' }, number: 2 + ((i * 13) % 97), daily: null,
+  ...(cv ? { cv } : {}),
 });
 
 // Even careers use every kind of button; odd ones play each race by hand and

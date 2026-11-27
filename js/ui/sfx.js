@@ -70,6 +70,11 @@ export const sfx = {
     tone(990, 0.14, { type: 'triangle', vol: 0.05, at: 0.08 });
   },
   ko: () => tone(170, 0.28, { type: 'sawtooth', vol: 0.03, slide: 85 }),
+  // A jet going over, falling in pitch as it passes.
+  jet: () => {
+    tone(240, 2.2, { type: 'sawtooth', vol: 0.022, slide: 70 });
+    tone(120, 2.4, { type: 'triangle', vol: 0.04, slide: 45 });
+  },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.15, { type: 'triangle', vol: 0.06, at: i * 0.12 })),
   title: () => {
     [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.06, at: i * 0.14 }));

@@ -17,7 +17,7 @@ import { createWorld, makeAIDriver, teamsOf, seatsOf, nameOf, teammateOf, carTie
 import { createPlayer, growPlayer, overall, ovr, raceNumber } from './player.js';
 import { driverCode } from '../data/names.js';
 import { prepareRace, classify, pointsFor } from './race.js';
-import { EVENTS, PROLOGUE, PROLOGUE_AGE, MACAU_RACE } from './events.js';
+import { EVENTS, PROLOGUE, PROLOGUE_AGE, MACAU_RACE, KAITAK_RACE } from './events.js';
 import { pickEvent, present, resolve } from './story.js';
 import { checkAch, unlock } from './achievements.js';
 import {
@@ -225,6 +225,7 @@ export function choose(s, i) {
   const after = resolve(s, r, i);
   if (after === 'race') finishRace(s, r);
   else if (after === 'macau') macauNext(s, r, p);
+  else if (after === 'kaitak') kaiTakNext(s, r, p);
   else if (after === 'prologue') {
     s.proStep++;
     if (s.proStep < PROLOGUE.length) presentPrologue(s);
@@ -326,6 +327,8 @@ function startSeason(s, r) {
   const cal = CALENDARS[series].slice();
   const korea = series === 'F1' && koreaBack(s);
   if (korea) cal.splice(cal.indexOf('japan') + 1, 0, 'korea');
+  const hongKong = series === 'F1' && hongKongOn(s);
+  if (hongKong) cal.splice(cal.indexOf('singapore') + 1, 0, 'hongkong');
   s.season = { year: s.year, series, cal, round: 0, stand: {}, tstand: {}, race: null, role: c.role, decider: false };
   for (const { id } of seatsOf(s, series)) s.season.stand[id] = newStand();
   for (const tm of teamsOf(s, series)) s.season.tstand[tm.id] = 0;
@@ -350,6 +353,7 @@ function startSeason(s, r) {
     series,
   });
   if (korea) mile(s, 'koreagp', flagOf('KR'), tr('The Korean Grand Prix is back'), tr('Formula 1 last raced in Korea in 2013, and the circuit at Yeongam has been quiet ever since. Then a Korean driver started a Grand Prix. This year the Korean Grand Prix is back on the calendar, the week after Suzuka, and every ticket sold out in nine minutes.'), 'purple');
+  if (hongKong) mile(s, 'hkgp', flagOf('HK'), tr('Formula 1 comes to Hong Kong'), cat(tr('Your first Formula 1 calendar has the race Hong Kong waited decades for: a night race on the Central harbourfront, the week after Singapore, on the layout the fans voted for. Past the Ferris wheel, round the Convention Centre and back through Admiralty. The tickets sold out before the first Star Ferry of the morning reached Kowloon.'), s.driver.nat === 'HK' && tr('And for you, it is a home race.')), 'purple');
 
   const ctx = contextBase(s, r);
   s.stage = 'race';
@@ -580,6 +584,15 @@ function firstWinForHome(s) {
 // calendar, so only from content version 3.
 function koreaBack(s) {
   return contentVersion(s) >= 3 && s.driver.nat === 'KR' && s.career.tot.F1.starts > 0;
+}
+
+// The Hong Kong Grand Prix: an imaginary night race on the Central harbourfront,
+// the layout fans voted for in November 2026. It is on every Formula 1 calendar,
+// the week after Singapore, but it changes the calendar, so only from content
+// version 4. Not in the daily season: everybody plays the same one each day, and a
+// day started before version 4 has no Hong Kong round.
+function hongKongOn(s) {
+  return contentVersion(s) >= 4 && !isOneSeason(s);
 }
 
 function finishRace(s, r) {
@@ -840,10 +853,11 @@ function endSeason(s, r) {
   s.offers = generateOffers(s, r);
   s.stage = 'offers';
   if (macauInvited(s, pos)) present(s, EVENTS.macau_invite, macauCtx(s), 'macau');
+  if (kaiTakInvited(s)) present(s, EVENTS.kaitak_invite, kaiTakCtx(s), 'kaitak');
   if (r.next() < 0.55) {
     const ctx = { ...contextBase(s, r), champion };
     const ev = pickEvent(s, r, 'offseason', ctx);
-    // With the Macau invitation open, this one waits until after the race.
+    // With the Macau or Kai Tak invitation open, this one waits until after the race.
     if (ev && s.pending) s.queue.push({ id: ev.id, c: ctx, after: null });
     else if (ev) present(s, ev, ctx, null);
   }
@@ -928,6 +942,86 @@ function finishMacau(s, race) {
   }
 }
 
+// ------------------------------------------------------------------ Kai Tak
+
+// The secret race at Kai Tak: a one-off night race on the old airport runway in
+// Hong Kong after the Formula 1 season. Like Macau it is worth no points and
+// touches no standings, season record or career totals. Beating the game opens
+// it: a world title opens it at once, and a player who has won a title or played
+// a career that reached Formula 1 to the end starts every later career with it
+// (setup.kaitak, see kaiTakUnlocked in helpers.js). Then every season in an F1
+// race seat ends with an invitation. Only from content version 4.
+function kaiTakInvited(s) {
+  if (contentVersion(s) < 4) return false;
+  const open = s.setup.kaitak === true || s.career.tot.F1.titles > 0;
+  return open && s.season.series === 'F1' && s.career.role === 'race' && !s.driver.injured;
+}
+
+// No dice here: the context for the Kai Tak decisions.
+function kaiTakCtx(s) {
+  const t = s.teams[s.career.team];
+  return { year: s.year, series: 'F1', team: t.short, color: t.color, eng: t.engineer, nat: s.driver.nat, track: TRACKS.kaitak.short, trackId: 'kaitak', lap: 25, again: !!s.career.kaitak?.length };
+}
+
+// Called after each Kai Tak decision with the decision that was just made.
+function kaiTakNext(s, r, p) {
+  const race = s.season.race;
+  if (p.id === 'kaitak_invite') {
+    if (s.flags.kaitak !== s.year) return;
+    const fresh = prepareRace(s, r, TRACKS.kaitak, 'F1');
+    fresh.mode = 'race';
+    fresh.special = true;
+    // As at Macau, the race-day risk is in your own decisions.
+    const me = fresh.entries.find((e) => e.id === 'P');
+    if (!me) return;
+    me.dnf = false;
+    me.dnfWhy = null;
+    s.season.race = fresh;
+    pushFeed(s, {
+      k: 'chapter',
+      year: s.year,
+      big: trackShort(TRACKS.kaitak),
+      title: tr('{gp}, December {year}', { gp: trackName(TRACKS.kaitak), year: s.year }),
+      sub: tr('The old runway, after midnight. No points, no championship, no cameras.'),
+      color: p.c.color,
+      series: 'F1',
+    });
+    mile(s, 'kaitak', '🛬', tr('Kai Tak after dark'), tr('Kai Tak was Hong Kong’s airport until 1998, famous for the most frightening landing in the world: jumbo jets banking low over the rooftops of Kowloon City and lining up at the last moment with a runway that ran out into the harbour. The planes are long gone. The runway is still there, and once a year, after midnight, it belongs to Formula 1.'), 'purple');
+    present(s, EVENTS[KAITAK_RACE[0]], p.c, 'kaitak');
+    return;
+  }
+  const k = KAITAK_RACE.indexOf(p.id);
+  if (!race?.special || k < 0) return;
+  // A car that is out of the race has no more decisions to make.
+  const out = race.entries.find((e) => e.id === 'P')?.dnf;
+  if (k + 1 < KAITAK_RACE.length && !out) present(s, EVENTS[KAITAK_RACE[k + 1]], { ...p.c, grid: myGrid(race) }, 'kaitak');
+  else finishKaiTak(s, race);
+}
+
+function finishKaiTak(s, race) {
+  const track = TRACKS.kaitak;
+  const d = s.driver;
+  const { grid, order, fl } = classify(race);
+  s.season.race = null;
+  const pi = order.findIndex((e) => e.id === 'P');
+  const pe = order[pi];
+  const pos = pi + 1;
+  const won = !pe.dnf && pos === 1;
+  const me = { pos, grid: pe.grid, dnf: pe.dnf, why: pe.dnfWhy, pts: 0, pole: grid[0].id === 'P', fl: fl === 'P' && !pe.dnf };
+  // The usual result card, minus the championship.
+  pushFeed(s, { ...raceCard(s, race, track, grid, order, me), round: null, of: null, champ: null, special: true });
+  (s.career.kaitak ||= []).push({ year: s.year, pos, dnf: pe.dnf, grid: pe.grid });
+  if (won) {
+    d.fame = Math.min(100, d.fame + 4);
+    if (s.career.firsts.kaitakwin) story(s, tr('You win at Kai Tak again. The model jumbo jets are going to need a shelf of their own.'), { title: tr('Kai Tak, again'), tone: 'green' });
+    else mile(s, 'kaitakwin', '🛬', tr('Cleared to land'), tr('You win the race at Kai Tak. There is no podium and no trophy, only a model jumbo jet painted in your colours and a crowd on the rooftops of Kowloon City that will not go home. In the paddock, nobody will admit the race ever happened.'), 'purple');
+    s.flags.kaitak_win = s.year;
+    unlock(s, 'kaitak_win');
+  } else if (!pe.dnf && pos <= 3) {
+    d.fame = Math.min(100, d.fame + 2);
+  }
+}
+
 export function pickOffer(s, i) {
   if (s.pending || s.stage !== 'offers' || !s.offers?.[i]) return;
   s.log?.push(`o${i}`);
@@ -984,7 +1078,18 @@ function retire(s, how) {
   checkDaily(s);
   s.retired = buildSummary(s, how);
   if (s.retired.day?.met) unlock(s, 'daily');
+  kaiTakKey(s, how);
   pushFeed(s, { k: 'retire', ...s.retired });
+}
+
+// A career that beat the game (a world title, or Formula 1 and all the way to the
+// end) opens Kai Tak for every career after it. Say so, once, if it was not open
+// already. It needs no dice; only from content version 4.
+function kaiTakKey(s, how) {
+  const f1 = s.career.tot.F1;
+  if (contentVersion(s) < 4 || how === ONE_SEASON || s.setup.kaitak || !f1.starts) return;
+  if (f1.titles || s.career.kaitak?.length) mile(s, 'kaitakkey', '🛬', tr('Kai Tak is yours'), tr('From now on, every career you start gets the black envelope at the end of each Formula 1 season.'), 'purple');
+  else mile(s, 'kaitakkey', '🤫', tr('A secret, unlocked'), tr('You reached Formula 1 and played your career to the end. Something is waiting in your next one: look out for a black envelope after a Formula 1 season.'), 'purple');
 }
 
 export function retireNow(s) {

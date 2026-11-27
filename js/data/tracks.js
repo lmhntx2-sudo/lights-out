@@ -36,10 +36,17 @@ export const TRACKS = Object.fromEntries(
     T('imola', 'Imola round', 'Imola', 'Imola', 'IT', 18, 0.3, 0.3, 0.35, 'technical'),
     T('paulricard', 'Paul Ricard round', 'Le Castellet', 'Le Castellet', 'FR', 18, 0.6, 0.1, 0.2, 'fast'),
     T('hockenheim', 'Hockenheim round', 'Hockenheim', 'Hockenheim', 'DE', 18, 0.65, 0.25, 0.3, 'fast'),
-    // Only on the calendar in some careers (see koreaBack in game.js).
+    // Only on the calendar in some careers (see koreaBack and hongKongOn in game.js).
     T('korea', 'Korean Grand Prix', 'Korea', 'Yeongam', 'KR', 55, 0.55, 0.2, 0.4, 'technical'),
+    // Imaginary: a 4.2 km night street race on the Central harbourfront, the layout
+    // fans picked in a vote in November 2026. 74 laps make the usual 305 km.
+    T('hongkong', 'Hong Kong Grand Prix', 'Hong Kong', 'Central Harbourfront', 'HK', 74, 0.35, 0.3, 0.7, 'street'),
     // Special events: on no calendar, raced by invitation, worth no points.
     { ...T('macau', 'Macau Grand Prix', 'Macau', 'Guia Circuit', 'MO', 15, 0.3, 0.12, 0.7, 'street'), special: true },
+    // Secret: a 6.7 km night race on the old Kai Tak airport runway, option C in the
+    // fans' vote in November 2026. Invitations go to Grand Prix winners (see
+    // kaiTakInvited in game.js). The runway straight makes overtaking easy.
+    { ...T('kaitak', 'Kai Tak Midnight Run', 'Kai Tak', 'Old Kai Tak Runway', 'HK', 25, 0.75, 0.12, 0.3, 'fast'), special: true },
   ].map((t) => [t.id, t]),
 );
 

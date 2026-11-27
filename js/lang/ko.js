@@ -635,6 +635,40 @@ export const KO = {
     '코리아 그랑프리가 돌아왔다',
   'Formula 1 last raced in Korea in 2013, and the circuit at Yeongam has been quiet ever since. Then a Korean driver started a Grand Prix. This year the Korean Grand Prix is back on the calendar, the week after Suzuka, and every ticket sold out in nine minutes.':
     'F1이 마지막으로 한국에서 열린 건 2013년. 그 뒤로 영암 서킷은 내내 조용했다. 그런데 한국인 드라이버가 그랑프리에 출전했다. 올해 코리아 그랑프리가 스즈카 바로 다음 주로 캘린더에 돌아왔고, 티켓은 9분 만에 매진됐다.',
+  'Formula 1 comes to Hong Kong':
+    'F1, 홍콩에 오다',
+  'Your first Formula 1 calendar has the race Hong Kong waited decades for: a night race on the Central harbourfront, the week after Singapore, on the layout the fans voted for. Past the Ferris wheel, round the Convention Centre and back through Admiralty. The tickets sold out before the first Star Ferry of the morning reached Kowloon.':
+    '당신의 첫 F1 캘린더에는 홍콩이 수십 년을 기다린 레이스가 있다. 센트럴 하버프런트의 나이트 레이스로, 싱가포르 다음 주에 열리고 레이아웃은 팬 투표로 정해졌다. 대관람차를 지나 컨벤션 센터를 돌고, 애드미럴티를 거쳐 돌아온다. 아침 첫 스타 페리가 구룡에 닿기도 전에 표가 매진됐다.',
+
+  // ------------------------------------------------------------ the secret race at Kai Tak
+  '{gp}, December {year}':
+    '{year}년 12월, {gp}',
+  'The old runway, after midnight. No points, no championship, no cameras.':
+    '자정이 넘은 옛 활주로. 포인트도, 챔피언십도, 카메라도 없다.',
+  'Kai Tak after dark':
+    '밤의 카이탁',
+  'Kai Tak was Hong Kong’s airport until 1998, famous for the most frightening landing in the world: jumbo jets banking low over the rooftops of Kowloon City and lining up at the last moment with a runway that ran out into the harbour. The planes are long gone. The runway is still there, and once a year, after midnight, it belongs to Formula 1.':
+    '카이탁은 1998년까지 홍콩의 공항이었고, 세계에서 가장 아찔한 착륙으로 유명했다. 점보기가 구룡성 옥상 위를 낮게 선회하다가 마지막 순간에야 바다로 뻗은 활주로에 맞춰 들어갔다. 비행기는 오래전에 떠났다. 활주로는 아직 그대로이고, 1년에 한 번, 자정이 지나면 F1의 차지가 된다.',
+  'Cleared to land':
+    '착륙 허가',
+  'You win the race at Kai Tak. There is no podium and no trophy, only a model jumbo jet painted in your colours and a crowd on the rooftops of Kowloon City that will not go home. In the paddock, nobody will admit the race ever happened.':
+    '카이탁 레이스에서 우승했다. 시상대도 트로피도 없다. 당신의 컬러로 칠한 점보기 모형 하나와, 집에 갈 생각이 없는 구룡성 옥상의 관중뿐. 패독에서는 아무도 이 레이스가 있었다고 인정하지 않을 것이다.',
+  'You win at Kai Tak again. The model jumbo jets are going to need a shelf of their own.':
+    '다시 카이탁에서 우승했다. 점보기 모형들에게 전용 선반이 필요해질 것 같다.',
+  'Kai Tak, again':
+    '다시 카이탁을 제패',
+  'A secret':
+    '비밀',
+  'And for you, it is a home race.':
+    '그리고 당신에게는 홈 레이스다.',
+  'Kai Tak is yours':
+    '카이탁은 이제 당신의 것',
+  'From now on, every career you start gets the black envelope at the end of each Formula 1 season.':
+    '이제부터 시작하는 모든 커리어에서, F1 시즌이 끝날 때마다 그 검은 봉투가 온다.',
+  'A secret, unlocked':
+    '비밀이 열렸다',
+  'You reached Formula 1 and played your career to the end. Something is waiting in your next one: look out for a black envelope after a Formula 1 season.':
+    'F1에 올라 커리어를 끝까지 마쳤다. 다음 커리어에서 무언가가 기다리고 있다. F1 시즌이 끝난 뒤 오는 검은 봉투를 놓치지 마라.',
 
   // ------------------------------------------------------------ cutscenes
   'Skip': '건너뛰기',

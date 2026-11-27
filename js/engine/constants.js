@@ -7,8 +7,14 @@
 //      together, so they share version 2.
 //   3  Japan and Korea pack: the Korean Grand Prix at Yeongam, the first Grand
 //      Prix winner from your country, and Suzuka, Yeongam, manga and variety
-//      show events. Anything new after it is version 4.
-export const CONTENT_VERSION = 3;
+//      show events.
+//   4  Hong Kong: the Hong Kong Grand Prix, a night race on the Central
+//      harbourfront the fans voted for, joins every Formula 1 calendar the week
+//      after Singapore, with its own race-day event; and the secret night race
+//      on the old Kai Tak runway, worth no points, for world champions and for
+//      careers that start with it unlocked (setup.kaitak). Anything new after it
+//      is version 5.
+export const CONTENT_VERSION = 4;
 
 // Legend difficulty (setup.diff === 'legend'), for players who have run out of
 // records to break. A career without it never reads these, so it plays exactly

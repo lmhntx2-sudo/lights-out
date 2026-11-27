@@ -5,8 +5,9 @@ import { CIRCUITS } from '../data/circuits.js';
 // width at any size (non-scaling strokes), so the same map works as a 30px
 // glyph on a button and as a big panel.
 
-// Races run under lights. Abu Dhabi starts at dusk and ends in the dark.
-const NIGHT = new Set(['bahrain', 'saudi', 'singapore', 'vegas', 'qatar', 'abudhabi']);
+// Races run under lights. Abu Dhabi starts at dusk and ends in the dark, and
+// Kai Tak starts at midnight.
+const NIGHT = new Set(['bahrain', 'saudi', 'singapore', 'hongkong', 'kaitak', 'vegas', 'qatar', 'abudhabi']);
 export const isNight = (id) => NIGHT.has(id);
 export const hasCircuit = (id) => !!CIRCUITS[id];
 

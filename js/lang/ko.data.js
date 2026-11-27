@@ -73,6 +73,7 @@ export const KD = {
     china: { name: '중국 그랑프리', short: '중국', place: '상하이' },
     japan: { name: '일본 그랑프리', short: '일본', place: '스즈카' },
     korea: { name: '코리아 그랑프리', short: '한국', place: '영암' },
+    hongkong: { name: '홍콩 그랑프리', short: '홍콩', place: '센트럴 하버프런트' },
     bahrain: { name: '바레인 그랑프리', short: '바레인', place: '사키르' },
     saudi: { name: '사우디아라비아 그랑프리', short: '사우디아라비아', place: '제다' },
     miami: { name: '마이애미 그랑프리', short: '마이애미', place: '마이애미 가든스' },
@@ -101,6 +102,7 @@ export const KD = {
     paulricard: { name: '폴 리카르 라운드', short: '폴 리카르', place: '르 카스텔레' },
     hockenheim: { name: '호켄하임 라운드', short: '호켄하임', place: '호켄하임' },
     macau: { name: '마카오 그랑프리', short: '마카오', place: '기아 서킷' },
+    kaitak: { name: '카이탁 미드나잇 런', short: '카이탁', place: '옛 카이탁 공항 활주로' },
   },
 
   nation: {
@@ -198,6 +200,7 @@ export const KD = {
     daily: { name: '데일리 드라이버', desc: '데일리 챌린지를 완료한다.' },
     macau_win: { name: '마카오의 왕', desc: '마카오 그랑프리에서 우승한다.' },
     history_maker: { name: '역사를 쓰다', desc: '고국 출신 드라이버로는 처음으로 그랑프리에서 우승한다.' },
+    kaitak_win: { name: '착륙 허가', desc: '옛 카이탁 활주로의 비밀 나이트 레이스에서 우승한다.', hint: '게임을 클리어하라: F1 월드 챔피언이 되거나, F1에 오른 커리어를 끝까지 마친다.' },
   },
 
   person: {

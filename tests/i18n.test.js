@@ -163,9 +163,13 @@ for (const L of OTHER) {
 test('switching language mid-career rewrites the open decision and plays on', () => {
   setLang('en');
   let switched = 0;
+  // Every 150 steps, at the next open decision.
+  let due = false;
   const s = play(newGame(setup('switch', 9)), {
     onStep: (st, step) => {
-      if (step % 150 !== 0 || !st.pending) return;
+      if (step % 150 === 0) due = true;
+      if (!due || !st.pending) return;
+      due = false;
       setLang(switched % 2 ? 'en' : 'zh');
       relocalize(st);
       const e = st.feed.find((x) => x.n === st.pending.n);

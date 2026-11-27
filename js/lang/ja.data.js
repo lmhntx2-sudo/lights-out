@@ -73,6 +73,7 @@ export const JD = {
     china: { name: '中国GP', short: '中国', place: '上海' },
     japan: { name: '日本GP', short: '日本', place: '鈴鹿' },
     korea: { name: '韓国GP', short: '韓国', place: '霊岩' },
+    hongkong: { name: '香港GP', short: '香港', place: 'セントラル・ハーバーフロント' },
     bahrain: { name: 'バーレーンGP', short: 'バーレーン', place: 'サクヒール' },
     saudi: { name: 'サウジアラビアGP', short: 'サウジアラビア', place: 'ジッダ' },
     miami: { name: 'マイアミGP', short: 'マイアミ', place: 'マイアミ・ガーデンズ' },
@@ -101,6 +102,7 @@ export const JD = {
     paulricard: { name: 'ポール・リカール戦', short: 'ポール・リカール', place: 'ル・キャステレ' },
     hockenheim: { name: 'ホッケンハイム戦', short: 'ホッケンハイム', place: 'ホッケンハイム' },
     macau: { name: 'マカオグランプリ', short: 'マカオ', place: 'ギア・サーキット' },
+    kaitak: { name: '啓徳ミッドナイトラン', short: '啓徳', place: '旧啓徳空港の滑走路' },
   },
 
   nation: {
@@ -198,6 +200,7 @@ export const JD = {
     daily: { name: 'デイリードライバー', desc: 'デイリーチャレンジを達成する。' },
     macau_win: { name: 'マカオの覇者', desc: 'マカオグランプリで優勝する。' },
     history_maker: { name: '歴史を変えた者', desc: '母国のドライバーとして史上初めてグランプリで優勝する。' },
+    kaitak_win: { name: '着陸許可', desc: '旧啓徳空港の滑走路で開かれる秘密のナイトレースで優勝する。', hint: 'ゲームをクリアする：F1ワールドチャンピオンになるか、F1にたどり着いたキャリアを最後までやり遂げる。' },
   },
 
   person: {

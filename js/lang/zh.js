@@ -633,6 +633,40 @@ export const ZH = {
     '韓國大獎賽回來了',
   'Formula 1 last raced in Korea in 2013, and the circuit at Yeongam has been quiet ever since. Then a Korean driver started a Grand Prix. This year the Korean Grand Prix is back on the calendar, the week after Suzuka, and every ticket sold out in nine minutes.':
     'F1 上一次在韓國比賽是 2013 年，之後靈岩賽道一直靜悄悄。然後，一位韓國車手在大獎賽起跑了。今年，韓國大獎賽重返賽曆，就排在鈴鹿之後一週，門票九分鐘內全部售罄。',
+  'Formula 1 comes to Hong Kong':
+    'F1 來到香港',
+  'Your first Formula 1 calendar has the race Hong Kong waited decades for: a night race on the Central harbourfront, the week after Singapore, on the layout the fans voted for. Past the Ferris wheel, round the Convention Centre and back through Admiralty. The tickets sold out before the first Star Ferry of the morning reached Kowloon.':
+    '你的第一份 F1 賽曆上，有一場香港等了幾十年的比賽：中環海濱的夜賽，就排在新加坡之後一週，賽道由車迷投票選出。經過摩天輪，繞過會展，再穿過金鐘回來。第一班天星小輪還未駛到尖沙咀，門票已經全部售罄。',
+
+  // ------------------------------------------------------------ the secret race at Kai Tak
+  '{gp}, December {year}':
+    '{year} 年 12 月，{gp}',
+  'The old runway, after midnight. No points, no championship, no cameras.':
+    '午夜後的舊跑道。沒有積分，沒有錦標，沒有鏡頭。',
+  'Kai Tak after dark':
+    '入夜後的啟德',
+  'Kai Tak was Hong Kong’s airport until 1998, famous for the most frightening landing in the world: jumbo jets banking low over the rooftops of Kowloon City and lining up at the last moment with a runway that ran out into the harbour. The planes are long gone. The runway is still there, and once a year, after midnight, it belongs to Formula 1.':
+    '直到 1998 年，啟德都是香港的機場，以全世界最驚險的降落聞名：巨無霸客機在九龍城的天台上空低飛轉彎，到最後一刻才對準那條伸出海港的跑道。飛機早已離去，跑道還在。每年有一晚，過了午夜，它屬於 F1。',
+  'Cleared to land':
+    '准許降落',
+  'You win the race at Kai Tak. There is no podium and no trophy, only a model jumbo jet painted in your colours and a crowd on the rooftops of Kowloon City that will not go home. In the paddock, nobody will admit the race ever happened.':
+    '你贏得啟德的比賽。沒有頒獎台，也沒有獎盃，只有一架塗上你車隊顏色的巨無霸模型飛機，還有九龍城天台上不肯回家的人群。在維修區，沒有人會承認這場比賽發生過。',
+  'You win at Kai Tak again. The model jumbo jets are going to need a shelf of their own.':
+    '你再次在啟德奪冠。那些巨無霸模型飛機，快要需要一個專屬的架子了。',
+  'Kai Tak, again':
+    '再次稱王啟德',
+  'A secret':
+    '秘密',
+  'And for you, it is a home race.':
+    '而對你來說，這是主場比賽。',
+  'Kai Tak is yours':
+    '啟德是你的了',
+  'From now on, every career you start gets the black envelope at the end of each Formula 1 season.':
+    '從今以後，你開始的每一段生涯，在每個 F1 賽季結束時都會收到那個黑色信封。',
+  'A secret, unlocked':
+    '秘密已解鎖',
+  'You reached Formula 1 and played your career to the end. Something is waiting in your next one: look out for a black envelope after a Formula 1 season.':
+    '你打上了 F1，還把生涯走到了最後。下一段生涯裡有東西在等你：留意 F1 賽季結束後的黑色信封。',
 
   // ------------------------------------------------------------ cutscenes
   'Skip': '跳過',

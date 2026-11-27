@@ -633,6 +633,40 @@ export const JA = {
     '韓国GPが帰ってきた',
   'Formula 1 last raced in Korea in 2013, and the circuit at Yeongam has been quiet ever since. Then a Korean driver started a Grand Prix. This year the Korean Grand Prix is back on the calendar, the week after Suzuka, and every ticket sold out in nine minutes.':
     'F1が最後に韓国で開催されたのは2013年。それ以来、霊岩のサーキットは静まり返っていた。そこへ韓国人ドライバーがグランプリに出走した。今年、韓国GPがカレンダーに復活する。鈴鹿の翌週だ。チケットは9分で完売した。',
+  'Formula 1 comes to Hong Kong':
+    'F1、香港へ',
+  'Your first Formula 1 calendar has the race Hong Kong waited decades for: a night race on the Central harbourfront, the week after Singapore, on the layout the fans voted for. Past the Ferris wheel, round the Convention Centre and back through Admiralty. The tickets sold out before the first Star Ferry of the morning reached Kowloon.':
+    'あなたの最初のF1カレンダーには、香港が何十年も待ち続けたレースがある。セントラル・ハーバーフロントのナイトレースで、シンガポールの翌週。レイアウトはファン投票で決まった。観覧車の前を抜け、コンベンションセンターを回り、金鐘を通って戻ってくる。朝一番のスターフェリーが九龍に着く前に、チケットは完売した。',
+
+  // ------------------------------------------------------------ the secret race at Kai Tak
+  '{gp}, December {year}':
+    '{year}年12月、{gp}',
+  'The old runway, after midnight. No points, no championship, no cameras.':
+    '真夜中の旧滑走路。ポイントもタイトルもカメラもない。',
+  'Kai Tak after dark':
+    '夜の啓徳',
+  'Kai Tak was Hong Kong’s airport until 1998, famous for the most frightening landing in the world: jumbo jets banking low over the rooftops of Kowloon City and lining up at the last moment with a runway that ran out into the harbour. The planes are long gone. The runway is still there, and once a year, after midnight, it belongs to Formula 1.':
+    '啓徳は1998年まで香港の空港で、世界一スリリングな着陸で知られていた。ジャンボ機が九龍城の屋上すれすれを旋回し、海へ突き出した滑走路に最後の瞬間で機首を合わせる。飛行機はもういない。だが滑走路は残っていて、年に一度、真夜中を過ぎるとF1のものになる。',
+  'Cleared to land':
+    '着陸許可',
+  'You win the race at Kai Tak. There is no podium and no trophy, only a model jumbo jet painted in your colours and a crowd on the rooftops of Kowloon City that will not go home. In the paddock, nobody will admit the race ever happened.':
+    '啓徳のレースで優勝した。表彰台もトロフィーもない。あるのは、あなたのカラーに塗られたジャンボ機の模型と、九龍城の屋上から帰ろうとしない観衆だけ。パドックでは誰も、このレースがあったことを認めないだろう。',
+  'You win at Kai Tak again. The model jumbo jets are going to need a shelf of their own.':
+    '再び啓徳で優勝。ジャンボ機の模型に、そろそろ専用の棚が必要だ。',
+  'Kai Tak, again':
+    '再び啓徳を制す',
+  'A secret':
+    'ひみつ',
+  'And for you, it is a home race.':
+    'そしてあなたにとっては、ホームレースだ。',
+  'Kai Tak is yours':
+    '啓徳はあなたのもの',
+  'From now on, every career you start gets the black envelope at the end of each Formula 1 season.':
+    'これからは、どのキャリアでも、F1シーズンが終わるたびにあの黒い封筒が届く。',
+  'A secret, unlocked':
+    '秘密が解禁された',
+  'You reached Formula 1 and played your career to the end. Something is waiting in your next one: look out for a black envelope after a Formula 1 season.':
+    'F1にたどり着き、キャリアを最後まで走り切った。次のキャリアで何かが待っている。F1シーズンのあとに届く黒い封筒を見逃さないで。',
 
   // ------------------------------------------------------------ cutscenes
   'Skip': 'スキップ',

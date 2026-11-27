@@ -228,7 +228,7 @@ export function openAchievements(app) {
     'div',
     { class: 'ach-grid' },
     ACHIEVEMENTS.map((a) => {
-      const w = achWords(a, nat);
+      const w = achWords(a, nat, { hidden: !got.has(a.id) });
       return h('div', { class: `ach ${got.has(a.id) ? 'got' : 'locked'}` }, h('span', { class: 'ic' }, w.icon), h('div', null, h('b', null, w.name), h('span', null, w.desc)));
     }),
   );

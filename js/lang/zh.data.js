@@ -74,6 +74,7 @@ export const ZD = {
     china: { name: '中國大獎賽', short: '中國', place: '上海' },
     japan: { name: '日本大獎賽', short: '日本', place: '鈴鹿' },
     korea: { name: '韓國大獎賽', short: '韓國', place: '靈岩' },
+    hongkong: { name: '香港大獎賽', short: '香港', place: '中環海濱' },
     bahrain: { name: '巴林大獎賽', short: '巴林', place: { hk: '沙基爾', tw: '薩基爾' } },
     saudi: {
       name: { hk: '沙地阿拉伯大獎賽', tw: '沙烏地阿拉伯大獎賽' },
@@ -126,6 +127,7 @@ export const ZD = {
     paulricard: { name: '保羅·里卡德站', short: '保羅·里卡德', place: '勒卡斯特萊' },
     hockenheim: { name: '霍根海姆站', short: '霍根海姆', place: '霍根海姆' },
     macau: { name: '澳門格蘭披治大賽車', short: '澳門', place: '澳門東望洋賽道' },
+    kaitak: { name: '啟德午夜賽', short: '啟德', place: '啟德舊跑道' },
   },
 
   nation: {
@@ -223,6 +225,7 @@ export const ZD = {
     daily: { name: '每日車手', desc: '完成一次每日挑戰。' },
     macau_win: { name: '澳門冠軍', desc: '贏得澳門格蘭披治大賽車。' },
     history_maker: { name: '創造歷史', desc: '成為家鄉第一位贏得大獎賽的車手。' },
+    kaitak_win: { name: '准許降落', desc: '贏得啟德舊跑道上的秘密夜賽。', hint: '通關遊戲：贏得 F1 世界冠軍，或者打上 F1 並把生涯走到最後。' },
   },
 
   // Real people, where Hong Kong and Taiwan spell them differently.

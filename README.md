@@ -13,7 +13,9 @@ What's in it: a race number you pick, a helmet in your colours and one of six de
 team liveries, a map of every circuit (with night and rain skies on the race cards and a
 look at the next round), an F1-broadcast-style timing tower, a round-by-round results strip,
 Race Control banners, team targets each season, podium and championship celebrations,
-a podium with each driver's helmet, short 3D cutscenes for the biggest moments, a trophy
+a podium with each driver's helmet, short 3D cutscenes for the biggest moments, the Hong
+Kong Grand Prix on every F1 calendar (an imaginary night race on the Central harbourfront,
+on the layout fans voted for), a secret for players who beat the game, a trophy
 room with a cup for every win (engraved with its circuit),
 a chart of your championship finishes season by season,
 an all-time records table against fictional legends, shareable career-card images,
@@ -42,7 +44,8 @@ same grid and the same dice, so only their calls differ. Most points wins the da
 - It is an ordinary career with `s.setup.mode = 'oneseason'` and `s.setup.day` set
   (`js/engine/oneseason.js`). The engine skips karting and the junior ladder, and ends
   after the season review. Careers without a mode are untouched: `node tools/fingerprint.mjs`
-  gives the same hash as before.
+  gives the same hash as before. To check careers started on an older content version,
+  pass it: `node tools/fingerprint.mjs . 40 en 3`.
 - It has its own save, so it never replaces a career in progress, and it earns no career
   achievements (only "Daily driver", for meeting the team target).
 - The result card has coloured squares to copy (one per round, no spoilers), a streak
@@ -192,7 +195,9 @@ The biggest moments of a career play a short 3D scene, 7 to 9 seconds long:
 
 The home crowd gets its own scene for a driver's first F1 start or first win as the
 country's first, a first home win, and the Macau Grand Prix. Hong Kong gets a neon street
-and the harbour. Japan gets Suzuka in spring, with Mt Fuji and the Ferris wheel. Korea
+and the harbour, and the first Hong Kong Grand Prix gets cars racing past a packed
+waterfront grandstand at night, the Ferris wheel and the skyline. The secret has a scene
+of its own too (no spoilers here). Japan gets Suzuka in spring, with Mt Fuji and the Ferris wheel. Korea
 gets the Han river, with the clap rhythm of "Dae-han-min-guk". Taiwan gets sky lanterns
 and Taipei 101, and Macau gets the Guia Circuit and Grand Lisboa. Everyone else gets a
 grandstand in their flag's colours.
@@ -212,7 +217,7 @@ Which moment gets a scene is decided in `js/ui/cutscene-pick.js`, from the caree
 and after a press. It never touches the engine, so careers play and replay exactly the same
 with or without cutscenes. To try a scene on its own, run `npm start` and open
 `http://localhost:5173/#cutscene=jp` (or `hk`, `kr`, `tw`, `mo`, `home:FR`, `debut`,
-`win`, `title`, `proposal`, `baby`, `retire`). Add `@4.5` to stop at 4.5 seconds.
+`win`, `title`, `proposal`, `baby`, `retire`, `hkgp`, `kaitak`). Add `@4.5` to stop at 4.5 seconds.
 
 ## Second generation
 
@@ -360,7 +365,8 @@ packaged as a font by [country-flag-emoji-polyfill](https://github.com/talkjs/co
 [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, Copyright 2019-2025 Tomislav
 Bacinger); the Yeongam, Misano and Vallelunga outlines are derived from
 [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap
-contributors, available under the Open Database Licence. Macau's is drawn by hand. The cutscenes use
+contributors, available under the Open Database Licence. Macau's is drawn by hand, and the
+imaginary Hong Kong circuits are traced along real roads on an OpenStreetMap map. The cutscenes use
 [three.js](https://github.com/mrdoob/three.js) (MIT, Copyright 2010-2024 three.js authors).
 
 All teams, drivers and sponsors are fictional. This is a fan-made game and isn't affiliated

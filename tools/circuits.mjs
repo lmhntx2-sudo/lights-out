@@ -47,6 +47,39 @@ const HAND = {
   macau: [[62, 74], [52, 79], [44, 82], [38, 87], [28, 92], [19, 96], [14, 93], [15, 87], [20, 81], [21, 74], [25, 67], [30, 62], [28, 56], [33, 50], [39, 46], [41, 40], [47, 35], [52, 29], [58, 27], [63, 21], [70, 17], [77, 13], [84, 7], [89, 4], [92, 7], [87, 13], [81, 21], [79, 30], [77, 39], [76, 47], [72, 58], [67, 67]],
 };
 
+// Imaginary circuits, traced along real roads on an OpenStreetMap map (ODbL,
+// (c) OpenStreetMap contributors): [lat, lon], start/finish first, in the race
+// direction. The corners are rounded off (Catmull-Rom) before simplifying.
+const TRACED = {
+  // Hong Kong, the Central harbourfront layout fans picked in a vote in November
+  // 2026: Lung Wo Road, Convention Avenue, Fleming Road, Harbour Road, Harcourt
+  // Road, Man Yiu Street and Yiu Sing Street. About 4.2 km.
+  // Kai Tak, the secret race, option C in the same vote: from Kai Tak Sports Park
+  // down the old airport runway (Shing Fung Road), round the cruise terminal and
+  // back, then the Checkerboard Turn onto the runway. About 6.7 km.
+  kaitak: [[22.3162, 114.20151], [22.31339, 114.20471], [22.31109, 114.20722], [22.31006, 114.20852], [22.30806, 114.21073], [22.30587, 114.21313], [22.30398, 114.21523], [22.30365, 114.21574], [22.3038, 114.21618], [22.30443, 114.21686], [22.3048, 114.21706], [22.30524, 114.21678], [22.30602, 114.21594], [22.30676, 114.21509], [22.30743, 114.21485], [22.30817, 114.21433], [22.30869, 114.21333], [22.30909, 114.21233], [22.30969, 114.21153], [22.3112, 114.20992], [22.3125, 114.20832], [22.31394, 114.20672], [22.31576, 114.20471], [22.31769, 114.20251], [22.31943, 114.20051], [22.3202, 114.19978], [22.32102, 114.1995], [22.32243, 114.19958], [22.32354, 114.19962], [22.32454, 114.19934], [22.3245, 114.19882], [22.32396, 114.1971], [22.32331, 114.19574], [22.32254, 114.19485], [22.32209, 114.19481], [22.32157, 114.19525], [22.32087, 114.1963], [22.31928, 114.1981], [22.31765, 114.1999]],
+  hongkong: [[22.28296, 114.16267], [22.28259, 114.16395], [22.28243, 114.16497], [22.28233, 114.16574], [22.28229, 114.16631], [22.2822, 114.16791], [22.28214, 114.16857], [22.28211, 114.16969], [22.28207, 114.17097], [22.28212, 114.17212], [22.28219, 114.17326], [22.28213, 114.17403], [22.28192, 114.17429], [22.28126, 114.17437], [22.28083, 114.17441], [22.28069, 114.17418], [22.28063, 114.17326], [22.28056, 114.17224], [22.2805, 114.17141], [22.2805, 114.17092], [22.28053, 114.17066], [22.28072, 114.17046], [22.28085, 114.1702], [22.28085, 114.16956], [22.28074, 114.16882], [22.28057, 114.16849], [22.28024, 114.16831], [22.27988, 114.16825], [22.2797, 114.16801], [22.27958, 114.16714], [22.27945, 114.16625], [22.27955, 114.16576], [22.27983, 114.16523], [22.28029, 114.16446], [22.28076, 114.16389], [22.28112, 114.16331], [22.28139, 114.16267], [22.28166, 114.16191], [22.28196, 114.16076], [22.28221, 114.15974], [22.28251, 114.159], [22.28277, 114.15862], [22.28315, 114.15867], [22.2836, 114.15895], [22.28407, 114.15923], [22.28449, 114.15948], [22.28499, 114.15979], [22.28549, 114.16007], [22.28596, 114.16035], [22.28619, 114.16043], [22.28636, 114.16038], [22.28648, 114.16053], [22.28641, 114.16072], [22.28622, 114.16073], [22.28589, 114.16053], [22.28549, 114.16027], [22.2852, 114.16038], [22.28499, 114.16076], [22.28471, 114.16127], [22.28445, 114.16144], [22.28404, 114.16137], [22.28369, 114.1614], [22.28341, 114.16163], [22.28318, 114.16211]],
+};
+
+// A closed Catmull-Rom curve through the points, `per` short segments a corner.
+function roundOff(pts, per = 8, tension = 0.5) {
+  const n = pts.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+    for (let k = 0; k < per; k++) {
+      const t = k / per;
+      const [t2, t3] = [t * t, t * t * t];
+      out.push([0, 1].map((d) => {
+        const m1 = (p2[d] - p0[d]) * tension * 0.6;
+        const m2 = (p3[d] - p1[d]) * tension * 0.6;
+        return (2 * t3 - 3 * t2 + 1) * p1[d] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[d] + (t3 - t2) * m2;
+      }));
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- OpenStreetMap
 const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos((a[0] * Math.PI) / 180));
 
@@ -209,14 +242,17 @@ for (const [id, raw] of Object.entries(HAND)) {
   const f = fit(raw);
   out[id] = { w: r1(f.w), h: r1(f.h), d: pathOf(f.pts), n: f.pts.length, hand: true };
 }
+for (const [id, ll] of Object.entries(TRACED)) out[id] = { ...outline(roundOff(ll)), traced: true };
 
-const lines = Object.entries(out).map(([id, c]) => `  ${id}: { w: ${c.w}, h: ${c.h}, d: '${c.d}' },${c.hand ? ' // drawn by hand' : c.osm ? ' // OpenStreetMap' : ''}`);
+const note = (c) => (c.hand ? ' // drawn by hand' : c.osm ? ' // OpenStreetMap' : c.traced ? ' // traced on OpenStreetMap' : '');
+const lines = Object.entries(out).map(([id, c]) => `  ${id}: { w: ${c.w}, h: ${c.h}, d: '${c.d}' },${note(c)}`);
 const src = `// Circuit maps: one closed SVG path per track on a grid whose longer side is
 // 100 units. The path starts at the start/finish line and runs in the race
 // direction. Generated by tools/circuits.mjs from github.com/bacinger/f1-circuits
 // (MIT, (c) Tomislav Bacinger). The ones marked OpenStreetMap are derived from
 // OpenStreetMap data, (c) OpenStreetMap contributors, available under the Open
-// Database Licence (ODbL). Macau is drawn by hand and is stylised.
+// Database Licence (ODbL). Macau is drawn by hand and is stylised. Hong Kong
+// and Kai Tak are imaginary, traced along real roads on an OpenStreetMap map.
 export const CIRCUITS = {
 ${lines.join('\n')}
 };

@@ -36,7 +36,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 // the fields newGame reads. Anything the title screen could not produce is refused.
 export function validateSetup(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('setup', 'The career setup is missing.');
-  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff } = raw;
+  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff, kaitak } = raw;
   // Careers from before content versions have no cv: they replay on version 1.
   const cv = raw.cv ?? 1;
   if (!Number.isInteger(cv) || cv < 1 || cv > CONTENT_VERSION) fail('setup', 'The content version is not valid.');
@@ -80,6 +80,14 @@ export function validateSetup(raw) {
     if (setup.mode || setup.daily) fail('setup', 'A daily season or challenge has no difficulty setting.');
     if (cv < 3) fail('setup', 'The content version is too old for Legend difficulty.');
     setup.diff = 'legend';
+  }
+  // The secret race at Kai Tak, open before the career started because the player
+  // had beaten the game. Ordinary careers have no kaitak key at all.
+  if (kaitak != null) {
+    if (kaitak !== true) fail('setup', 'The secret race setting is not valid.');
+    if (setup.mode || setup.daily) fail('setup', 'A daily season or challenge has no secret race.');
+    if (cv < 4) fail('setup', 'The content version is too old for the secret race.');
+    setup.kaitak = true;
   }
   // Ordinary careers have no legacy key at all, so their setups stay byte for byte as they were.
   if (legacy != null) {

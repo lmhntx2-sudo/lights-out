@@ -196,7 +196,8 @@ test('the first Hong Kong driver in Formula 1 gets a milestone, a Chinese driver
     for (let i = 0; i < 12 && !(nat in firsts); i++) {
       const s = play(newGame(setup(`first-${nat}-${i}`, nat)), { until: reachF1 });
       if (!reachF1(s)) continue;
-      const mile = s.feed.find((e) => e.k === 'mile' && e.icon === (nat === 'HK' ? '🇭🇰' : nat === 'TW' ? '🇹🇼' : '🇨🇳'));
+      // The Hong Kong Grand Prix announcement carries the Hong Kong flag too, for every driver.
+      const mile = s.feed.find((e) => e.k === 'mile' && e.icon === (nat === 'HK' ? '🇭🇰' : nat === 'TW' ? '🇹🇼' : '🇨🇳') && e.title !== 'Formula 1 comes to Hong Kong');
       firsts[nat] = { year: s.career.firsts.f1first, title: mile?.title };
     }
   }
