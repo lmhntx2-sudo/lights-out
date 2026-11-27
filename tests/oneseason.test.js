@@ -232,6 +232,10 @@ test('race weekends: the daily season points at the real Grand Prix', async () =
   assert.deepEqual(raceWeekend('2026-11-22'), { track: 'vegas', round: 21 });
   assert.equal(raceWeekend('2026-11-23'), null);
   assert.equal(raceWeekend(undefined), null);
+  assert.deepEqual(raceWeekend('2027-04-04'), { track: 'australia', round: 0 }, '2027 opens in Melbourne');
+  assert.deepEqual(raceWeekend('2027-09-11'), { track: 'madrid', round: 15 });
+  assert.equal(raceWeekend('2027-03-14'), null, 'Bahrain 2027 is left out until confirmed');
+  assert.deepEqual(raceWeekend('2027-12-12'), { track: 'abudhabi', round: 23 });
   for (const w of WEEKENDS) {
     assert.ok(TRACKS[w.track] && CALENDARS.F1.includes(w.track), w.track);
     assert.ok(w.from <= w.to);

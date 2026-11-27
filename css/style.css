@@ -419,7 +419,7 @@ a { color: var(--yellow); }
 }
 .trow .tp { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .trow .tb { height: 15px; border-radius: 1px; }
-.trow .tc { font-weight: 700; letter-spacing: .04em; }
+.trow .tc { font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
 .trow .tn { color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .trow .td { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .trow.me { background: #fff; color: #111; }
