@@ -12,9 +12,23 @@
 //      harbourfront the fans voted for, joins every Formula 1 calendar the week
 //      after Singapore, with its own race-day event; and the secret night race
 //      on the old Kai Tak runway, worth no points, for world champions and for
-//      careers that start with it unlocked (setup.kaitak). Anything new after it
-//      is version 5.
-export const CONTENT_VERSION = 4;
+//      careers that start with it unlocked (setup.kaitak).
+//   5  the #88 Hong Kong Edition: careers started after the player claimed one
+//      of the 1,000 numbered cars with a Hong Kong win carry setup.car88, a small
+//      Formula 1 edge and 八號風球 mode in the wet (see CAR88). Anything new after
+//      it is version 6.
+export const CONTENT_VERSION = 5;
+
+// The #88 Hong Kong Edition (setup.car88, see car88On in helpers.js). A career
+// without it never reads these, so it plays exactly as before.
+//   dry       added to the player's qualifying and race rating in a Formula 1 race
+//   wet       added on top of that in a wet race: 八號風球 mode
+//   crashWet  the player's crash factor in the wet, instead of everyone's 1.8
+// Frozen once shipped: #88 careers under way replay with these numbers, so a
+// change would make the leaderboard refuse them. Tune them in a new content version.
+export const CAR88 = { dry: 1.5, wet: 4.5, crashWet: 1.2 };
+// How many numbered cars there are, ever (#1 to #1000).
+export const CAR88_TOTAL = 1000;
 
 // Legend difficulty (setup.diff === 'legend'), for players who have run out of
 // records to break. A career without it never reads these, so it plays exactly

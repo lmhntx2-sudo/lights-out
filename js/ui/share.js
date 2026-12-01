@@ -135,7 +135,7 @@ export async function renderCard(sum) {
   g.strokeStyle = 'rgba(255,255,255,0.13)';
   g.strokeText(String(sum.number ?? ''), W - 40, 560);
   g.restore();
-  const carImg = await svgImage(carSvg({ color: livery.color, accent: livery.accent, helmet: sum.helmet?.c1 || '#fff' }));
+  const carImg = await svgImage(carSvg({ color: livery.color, accent: livery.accent, helmet: sum.helmet?.c1 || '#fff', hk88: !!sum.car88 }));
   if (carImg) g.drawImage(carImg, 40, 200, 660, 270);
   const helmImg = await svgImage(helmetSvg(sum.helmet || {}));
   if (helmImg) g.drawImage(helmImg, 64, 520, 96, 77);
@@ -149,6 +149,17 @@ export async function renderCard(sum) {
   g.fillStyle = '#b9b9c6';
   const words = summaryWords(sum);
   g.fillText(`#${sum.number ?? ''}  ${t('{bg}, {style}', { bg: words.bg, style: words.style.toLowerCase() })}`, 182, 606);
+  if (sum.car88) {
+    // The #88 Hong Kong Edition and its number, top right of the car.
+    setFont(g, 'italic 900 34px Saira', 'expanded');
+    const label = `#88 · #${String(sum.car88).padStart(4, '0')}`;
+    const w = g.measureText(label).width + 28;
+    g.fillStyle = '#e4b64e';
+    roundRect(g, 700 - w, 168, w, 50, 8);
+    g.fill();
+    g.fillStyle = '#1a0508';
+    g.fillText(label, 714 - w, 204);
+  }
   if (sum.diff === 'legend') {
     const x = 182 + g.measureText(`#${sum.number ?? ''}  ${t('{bg}, {style}', { bg: words.bg, style: words.style.toLowerCase() })}`).width + 18;
     setFont(g, `700 22px "Titillium Web", ${cjk()}`);
@@ -233,23 +244,18 @@ export async function renderCard(sum) {
   return c;
 }
 
-export async function openShare(sum) {
-  const canvas = await renderCard(sum);
-  const url = canvas.toDataURL('image/png');
-  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-  const slug = sum.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'career';
-  const file = blob ? new File([blob], `lights-out-${slug}.png`, { type: 'image/png' }) : null;
-  const text = shareText(sum, siteUrl(), careerChallengeUrl(sum));
+// Download, share (where the browser can share files) and copy-text buttons for a picture.
+export function shareActions({ url, blob, name, title, text, copied }) {
+  const file = blob ? new File([blob], name, { type: 'image/png' }) : null;
   const canShareFile = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
-
-  const buttons = [
-    h('a', { class: 'btn btn-go', href: url, download: `lights-out-${slug}.png`, style: 'font-size:16px;padding:10px 18px' }, t('Download image')),
+  return [
+    h('a', { class: 'btn btn-go', href: url, download: name, style: 'font-size:16px;padding:10px 18px' }, t('Download image')),
     canShareFile
       ? h('button', {
           class: 'btn',
           onClick: async () => {
             try {
-              await navigator.share({ files: [file], title: t('My Lights Out career'), text });
+              await navigator.share({ files: [file], title, text });
             } catch {
               // the player closed the share sheet
             }
@@ -258,8 +264,17 @@ export async function openShare(sum) {
       : null,
     h('button', {
       class: 'btn',
-      onClick: async () => toast((await copyText(text)) ? t('Career summary copied. Paste it anywhere.') : t('Copy failed. Your browser blocked the clipboard.')),
+      onClick: async () => toast((await copyText(text)) ? copied : t('Copy failed. Your browser blocked the clipboard.')),
     }, t('Copy text')),
   ];
+}
+
+export async function openShare(sum) {
+  const canvas = await renderCard(sum);
+  const url = canvas.toDataURL('image/png');
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const slug = sum.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'career';
+  const text = shareText(sum, siteUrl(), careerChallengeUrl(sum));
+  const buttons = shareActions({ url, blob, name: `lights-out-${slug}.png`, title: t('My Lights Out career'), text, copied: t('Career summary copied. Paste it anywhere.') });
   openDialog(t('Share your career'), h('div', { class: 'share-preview' }, h('img', { src: url, alt: t('Career card for {name}: {tier}', { name: sum.name, tier: summaryWords(sum).tier }) }), h('div', { class: 'row' }, buttons)));
 }

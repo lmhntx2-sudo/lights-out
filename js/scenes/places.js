@@ -1,6 +1,7 @@
 // Home-crowd cutscenes: the driver's city celebrating. Hong Kong, Japan, Korea,
 // Taiwan and Macau each have their own; every other country gets a grandstand
 // in its flag's colours. Same contract as moments.js.
+import { playerCar } from './hk88.js';
 import {
   THREE, sky, lights, mat, glowMat, halo, ground, makeTrack, makeCar, makeFigure, makeCrowd, makeFireworks, makeFalling,
   makePuffs, makeFlag, makeHills, makeWater, makeSkyline, mirror, neonSign, canvasTexture, windowsTexture, cameraPath, dot,
@@ -347,7 +348,8 @@ export function hkgp({ scene, camera }, ctx) {
   // The field: you lead, the others queue up behind on alternate lines.
   const field = [{ ...ctx.car, helmet: ctx.helmet }, ...ctx.rivals.slice(0, 6).map((r) => ({ color: r.color, accent: r.accent }))];
   const cars = field.map((c, i) => {
-    const m = makeCar(c);
+    // The player leads, in the #88 when the career runs it.
+    const m = i === 0 ? playerCar(ctx) : makeCar(c);
     scene.add(m);
     m.position.z = i % 2 ? 1.9 : -1.9;
     return { m, gap: i === 0 ? 0 : 9 + i * 7 + (i % 2) * 2 };
@@ -983,7 +985,8 @@ export function kaitak({ scene, camera }, ctx) {
 
   const field = [{ ...ctx.car, helmet: ctx.helmet }, ...ctx.rivals.slice(0, 6).map((r) => ({ color: r.color, accent: r.accent }))];
   const cars = field.map((c, i) => {
-    const m = makeCar(c);
+    // The player leads, in the #88 when the career runs it.
+    const m = i === 0 ? playerCar(ctx) : makeCar(c);
     scene.add(m);
     m.position.z = i % 2 ? 2.6 : -2.6;
     return { m, gap: i === 0 ? 0 : 7 + i * 7 + (i % 2) * 2 };
@@ -1178,7 +1181,7 @@ export function jp({ scene, camera }, ctx) {
   }, { w: 4.5, h: 3, pole: 10 });
   hinomaru.position.set(-30, 0, 10);
   scene.add(hinomaru);
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(-140, 0, -2.5);
   scene.add(me);
   const petals = makeFalling(scene, { count: 600, colors: ['#ffd1e0', '#ffc0d6', '#ffe6ef', '#f7b3cc'], center: [-10, 12, -6], area: [45, 6, 22], speed: 1.1, drift: 1.8, shape: 'petal', size: [0.28, 0.28], unlit: true });
@@ -1652,7 +1655,7 @@ export function mo({ scene, camera }, ctx) {
   beamHolder.position.set(-10, 75, -380);
   beamHolder.add(beam);
   scene.add(hill, house, lamp, beamHolder);
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(-60, 0, 3.5);
   scene.add(me);
   const sparks = makePuffs(scene, { color: '#ffb347', life: 0.35, size: 0.6, additive: true, max: 200 });
@@ -1776,7 +1779,7 @@ export function home({ scene, camera }, ctx) {
   flares.forEach((p, i) => {
     for (let k = 0; k < 40; k++) p.emit(0.5 + k * 0.18, [-30 + i * 22 + (k % 3) * 6, 4 + (k % 4), 16 + (k % 2) * 4], [0.6, 2.2, -0.6], 1, 0.6);
   });
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   scene.add(me);
   const glove = new THREE.Group();
   const gl = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.5, 4, 8), mat('#1b1b20'));

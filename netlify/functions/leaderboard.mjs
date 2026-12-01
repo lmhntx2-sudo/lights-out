@@ -1,4 +1,5 @@
-// Netlify Function for the global leaderboard at /api/leaderboard.
+// Netlify Function for the global leaderboard at /api/leaderboard, and for the
+// #88 Hong Kong Edition's claims (?claim88) and counter (?board=car88).
 // All the logic is in netlify/lib/leaderboard.mjs; this wires in Netlify Blobs,
 // the caller's IP and CDN cache purging.
 import { getStore } from '@netlify/blobs';

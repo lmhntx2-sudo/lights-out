@@ -8,7 +8,7 @@
 import { newGame, prompt, advance, choose, pickOffer, retireNow } from './game.js';
 import { cleanSeed } from '../core/rng.js';
 import { NATIONS } from '../data/nations.js';
-import { STYLES, BACKGROUNDS, START_YEAR, CONTENT_VERSION } from './constants.js';
+import { STYLES, BACKGROUNDS, START_YEAR, CONTENT_VERSION, CAR88_TOTAL } from './constants.js';
 import { dailySetup } from './daily.js';
 import { ONE_SEASON, daySetup } from './oneseason.js';
 import { TIERS, tierFromRecord, inheritance, MAX_GEN } from './legacy.js';
@@ -31,12 +31,14 @@ const own = (obj, k) => typeof k === 'string' && Object.prototype.hasOwnProperty
 const HEX = /^#[0-9a-f]{6}$/i;
 const DAILY_SEED = /^daily-(\d{4}-\d{2}-\d{2})$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// The random id a browser keeps for its #88 claim (store.owner()).
+export const OWNER_ID = /^[a-z0-9]{16,40}$/;
 
 // Check a setup as the title screen builds it, and return a clean copy with only
 // the fields newGame reads. Anything the title screen could not produce is refused.
 export function validateSetup(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('setup', 'The career setup is missing.');
-  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff, kaitak } = raw;
+  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff, kaitak, car88 } = raw;
   // Careers from before content versions have no cv: they replay on version 1.
   const cv = raw.cv ?? 1;
   if (!Number.isInteger(cv) || cv < 1 || cv > CONTENT_VERSION) fail('setup', 'The content version is not valid.');
@@ -88,6 +90,16 @@ export function validateSetup(raw) {
     if (setup.mode || setup.daily) fail('setup', 'A daily season or challenge has no secret race.');
     if (cv < 4) fail('setup', 'The content version is too old for the secret race.');
     setup.kaitak = true;
+  }
+  // The #88 Hong Kong Edition, claimed with a Hong Kong win before this career
+  // started. The leaderboard also checks that the serial belongs to this owner.
+  // Ordinary careers have no car88 key at all.
+  if (car88 != null) {
+    const ok = typeof car88 === 'object' && Number.isInteger(car88.serial) && car88.serial >= 1 && car88.serial <= CAR88_TOTAL && typeof car88.owner === 'string' && OWNER_ID.test(car88.owner);
+    if (!ok) fail('setup', 'The #88 car setting is not valid.');
+    if (setup.mode || setup.daily) fail('setup', 'A daily season or challenge has no #88 car.');
+    if (cv < 5) fail('setup', 'The content version is too old for the #88 car.');
+    setup.car88 = { serial: car88.serial, owner: car88.owner };
   }
   // Ordinary careers have no legacy key at all, so their setups stay byte for byte as they were.
   if (legacy != null) {
@@ -157,9 +169,21 @@ function step(s, a, k) {
 }
 
 // Returns the retired career state. Throws ReplayError if the log is not a
-// complete, legal career.
-export function replayCareer(rawSetup, actions, { maxActions = MAX_ACTIONS } = {}) {
-  const setup = validateSetup(rawSetup);
+// complete, legal career. With partial, a career still under way is fine (the
+// #88 claim checks a Hong Kong win before the career ends).
+export function replayCareer(rawSetup, actions, { maxActions = MAX_ACTIONS, partial = false } = {}) {
+  const { s } = replay(validateSetup(rawSetup), actions, maxActions);
+  if (!partial && (s.stage !== 'retired' || !s.retired)) fail('unfinished', 'The career has not ended in retirement yet.');
+  return s;
+}
+
+// Replays only as far as needed: up to the first action after which stop(s)
+// holds, or the whole log. Returns the state and how many actions that took.
+export function replayUntil(rawSetup, actions, stop, { maxActions = MAX_ACTIONS } = {}) {
+  return replay(validateSetup(rawSetup), actions, maxActions, stop);
+}
+
+function replay(setup, actions, maxActions, stop = null) {
   if (!Array.isArray(actions) || !actions.length) fail('log', 'The career log is empty.');
   if (actions.length > maxActions) fail('log', `The career log is longer than ${maxActions} actions.`);
   const s = newGame(setup);
@@ -172,7 +196,7 @@ export function replayCareer(rawSetup, actions, { maxActions = MAX_ACTIONS } = {
     } catch {
       // keep going, exactly like the browser did
     }
+    if (stop?.(s)) return { s, used: k + 1 };
   }
-  if (s.stage !== 'retired' || !s.retired) fail('unfinished', 'The career has not ended in retirement yet.');
-  return s;
+  return { s, used: actions.length };
 }

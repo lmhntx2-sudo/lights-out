@@ -1,5 +1,5 @@
-import { SINFO, POINTS, LEGEND } from './constants.js';
-import { isLegend } from './helpers.js';
+import { SINFO, POINTS, LEGEND, CAR88 } from './constants.js';
+import { isLegend, car88On } from './helpers.js';
 import { teamsOf } from './world.js';
 import { playerRatings } from './player.js';
 
@@ -10,6 +10,8 @@ export function prepareRace(s, r, track, series, swap = {}) {
   const info = SINFO[series];
   const wet = r.next() < track.rain;
   const sc = r.next() < track.sc;
+  // The #88 Hong Kong Edition: no dice of its own, so every other number stays as it was.
+  const car88 = car88On(s, series);
   const entries = [];
   for (const t of teamsOf(s, series)) {
     for (const seat of t.seats) {
@@ -23,6 +25,11 @@ export function prepareRace(s, r, track, series, swap = {}) {
         if (isLegend(s)) {
           q -= LEGEND.pace;
           rr -= LEGEND.pace;
+        }
+        if (car88) {
+          const b = CAR88.dry + (wet ? CAR88.wet : 0);
+          q += b;
+          rr += b;
         }
         cons = s.driver.stats.consistency;
       } else {
@@ -41,7 +48,7 @@ export function prepareRace(s, r, track, series, swap = {}) {
     e.qs = e.car * wc + e.q * (1 - wc) + r.normal(0, sq);
     e.base = e.car * wc + e.rr * (1 - wc) + r.normal(0, sr);
     const mech = (1 - s.teams[e.team].rel) * (series === 'F1' ? 1 : 0.8);
-    const crash = info.dnf * (1.45 - e.cons / 100) * (wet ? 1.8 : 1);
+    const crash = info.dnf * (1.45 - e.cons / 100) * (wet ? (car88 && e.id === 'P' ? CAR88.crashWet : 1.8) : 1);
     e.dnf = r.next() < mech + crash;
     e.dnfWhy = e.dnf ? (r.next() < mech / (mech + crash) ? 'mech' : 'crash') : null;
     e.dnfLap = r.int(1, Math.max(2, track.laps - 1));

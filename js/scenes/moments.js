@@ -1,6 +1,7 @@
 // Cutscenes for the big moments of any career: debut, first win, world title,
 // the proposal, the baby and retirement. Each returns { duration, capAt, cues,
 // update(t, dt) }: capAt is when the caption shows, cues are [time, sound].
+import { playerCar } from './hk88.js';
 import {
   THREE, sky, lights, mat, glowMat, halo, ground, makeTrack, makeCar, makeFigure, makeCrowd, makeFireworks, makeFalling,
   makePuffs, makeFlag, checkers, makeHills, makeWater, canvasTexture, cameraPath, clamp, lerp, seg, smooth, easeOut, easeIn, rand,
@@ -51,7 +52,7 @@ export function debut({ scene, camera }, ctx) {
   grand.position.set(10, 0, 14);
   scene.add(grand);
 
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(0, 0, -3.2);
   scene.add(me);
   const field = ctx.rivals.slice(0, 9).map((c, i) => {
@@ -162,7 +163,7 @@ export function win({ scene, camera }, ctx) {
   platform.position.set(2, 6.55 - 1.9 + 0.25, -10.5);
   scene.add(platform);
 
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(-120, 0, -2);
   scene.add(me);
   const carX = (t) => -95 + t * 62 - Math.max(0, t - 1.6) ** 2 * 6;
@@ -282,7 +283,7 @@ export function title({ scene, camera }, ctx) {
   const grand = makeCrowd({ rows: 10, cols: 80, colors: ['#ffffff', ctx.car.color, '#d4af37', '#888888'], seed: 8 });
   grand.position.set(0, 0, 18);
   scene.add(grand);
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(0, 0, 0);
   me.rotation.y = 0.35;
   scene.add(me);
@@ -630,7 +631,7 @@ export function retire({ scene, camera }, ctx) {
   }
   const mine = garages[5].door;
   mine.material.emissive.set(ctx.car.color).lerp(new THREE.Color('#ffffff'), 0.5);
-  const me = makeCar({ ...ctx.car, helmet: ctx.helmet });
+  const me = playerCar(ctx);
   me.position.set(0, 0, 1.2);
   me.rotation.y = -0.25;
   scene.add(me);

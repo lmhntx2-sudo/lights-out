@@ -24,7 +24,7 @@ import {
   newStand, addResult, tallyAI, standingsOrder, simSeriesSeason, offseasonAI, generateOffers,
   takeOffer, offseasonFill, teamDevelopment, slPoints, rivalNews, playerValue, wantF1,
 } from './market.js';
-import { pushFeed, story, legacyOf, contentVersion, sponsorKind, isLegend } from './helpers.js';
+import { pushFeed, story, legacyOf, contentVersion, sponsorKind, isLegend, car88On } from './helpers.js';
 import { buildSummary, parentName, tierName } from './legacy.js';
 import { checkDaily } from './daily.js';
 import { ONE_SEASON, isOneSeason, seatRookie, daySetup } from './oneseason.js';
@@ -737,6 +737,8 @@ function raceCard(s, race, track, grid, order, me) {
     trackId: track.id,
     flag: flagOf(track.nat),
     wet: race.wet,
+    // 八號風球 mode helped in this wet race (the #88 Hong Kong Edition).
+    ...(race.wet && car88On(s, se.series) ? { rain88: true } : {}),
     sc: race.sc,
     mode: race.mode,
     me,

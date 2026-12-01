@@ -2,6 +2,8 @@
 // blocked storage must never break the game, they just stop remembering.
 import { GAME } from './config.js';
 import { detectLang } from './i18n.js';
+import { CAR88_TOTAL } from './engine/constants.js';
+import { claimable } from './engine/helpers.js';
 
 const P = GAME.storagePrefix;
 
@@ -39,6 +41,22 @@ const browserLang = () => {
   }
 };
 
+// A random id for this browser's #88 claim: 24 letters and digits.
+// A #88 as a backup file may carry it: a serial from 1 to 1,000 and an owner id.
+const OWNER = /^[a-z0-9]{16,40}$/;
+const isCar88 = (v) => !!v && Number.isInteger(v.serial) && v.serial >= 1 && v.serial <= CAR88_TOTAL && typeof v.owner === 'string' && OWNER.test(v.owner);
+
+function randomId() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(24);
+  try {
+    crypto.getRandomValues(bytes);
+  } catch {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => abc[b % abc.length]).join('');
+}
+
 const reducedMotion = () => {
   try {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,6 +92,30 @@ export const store = {
   settings: () => ({ anim: reducedMotion() ? 'off' : 'full', lang: browserLang().lang, ...get('settings', {}) }),
   langVariant: () => browserLang().variant,
   saveSettings: (v) => set('settings', v),
+
+  // The #88 Hong Kong Edition. owner(): the id this browser claims with, made once.
+  // car88(): { serial, owner } after a claim. pendingClaim(): { setup, actions } of a
+  // Hong Kong win whose claim has not reached the server yet.
+  owner() {
+    const id = get('owner', null);
+    if (typeof id === 'string' && OWNER.test(id)) return id;
+    const fresh = randomId();
+    set('owner', fresh);
+    return fresh;
+  },
+  car88: () => get('car88', null),
+  setCar88: (v) => set('car88', v),
+  pendingClaim: () => get('claim88', null),
+  setPendingClaim: (v) => (v ? set('claim88', v) : del('claim88')),
+  // A Hong Kong win nobody has claimed in this browser, kept as a claim to finish
+  // later when its career is about to be replaced (a new career, a kid's, a backup).
+  keepClaim(save) {
+    if (!save || get('car88', null) || get('claim88', null) || !claimable(save)) return false;
+    return set('claim88', { setup: save.setup, actions: save.log });
+  },
+  // All 1,000 are gone (the counter or a claim said so). Numbers never come back.
+  car88SoldOut: () => get('car88Out', false) === true,
+  setCar88SoldOut: (v) => (v ? set('car88Out', true) : del('car88Out')),
 
   supporter: () => get('supporter', false),
   setSupporter: (v) => set('supporter', v),
@@ -147,10 +189,14 @@ export const store = {
     daily: get('daily', {}),
     days: get('days', {}),
     dayDriver: get('dayDriver', null),
+    car88: get('car88', null),
   }),
   importAll(data) {
     if (!data || data.app !== 'lights-out') throw new Error('This file is not a Lights Out backup.');
-    if (data.save) set('save', data.save);
+    if (data.save) {
+      store.keepClaim(get('save', null));
+      set('save', data.save);
+    }
     if (Array.isArray(data.lives)) set('lives', data.lives);
     if (Array.isArray(data.ach)) set('ach', [...new Set([...get('ach', []), ...data.ach])]);
     if (data.settings) set('settings', data.settings);
@@ -159,5 +205,7 @@ export const store = {
     if (data.daily) set('daily', { ...get('daily', {}), ...data.daily });
     if (data.days && typeof data.days === 'object') set('days', { ...get('days', {}), ...data.days });
     if (data.dayDriver) set('dayDriver', data.dayDriver);
+    // The #88 moves with the backup to a browser that has none of its own.
+    if (isCar88(data.car88) && !get('car88', null)) set('car88', { serial: data.car88.serial, owner: data.car88.owner });
   },
 };

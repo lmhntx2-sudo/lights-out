@@ -110,6 +110,32 @@ link" puts the names in a link (`?grid=<code>`, base64url JSON); opening one sho
 names in the editor and keeps nothing until the player presses "Use this grid". Academy
 names in the karting years still use the shipped team names.
 
+## #88 Hong Kong Edition
+
+The first 1,000 players to win the Hong Kong Grand Prix in Formula 1 can claim a numbered
+#88 Hong Kong Edition (candy red and gold, a bauhinia of our own, 香港 in brush strokes),
+from the race card or the title screen. A claim sends the career so far to the leaderboard
+function (`POST ?claim88`), which replays it up to the win, checks for a Formula 1 win at
+`hongkong` in a career on content version 4 or later that is not a daily season or
+challenge, and hands out the next serial with compare-and-swap on one blob
+(`car88/claims`). One car per browser (`store.owner()`) and one per win: a win is the
+setup without names, helmet and race numbers plus the log up to the win, so a renamed copy
+or a career played on afterwards is the same win, and another browser gets a 409 with its
+serial. One connection gets at most two new cars a day (`LIMITS.claimsPerDay`). Serials
+never come back, so remove an abuser's claim by marking it, not by deleting it.
+`GET ?board=car88` gives the count left, cached like the boards (every GET on the path
+sends the same `Netlify-Vary`). A win that was never claimed is kept as a claim to finish
+later when a new career or a backup replaces its save; a backup also carries the car
+itself, so whoever has the file has the car. Every career started afterwards in that
+browser has `s.setup.car88 = { serial, owner }` (content version 5): in Formula 1 the
+player gains about half a place in the dry and two in the wet, and the wet crash odds drop
+from 1.8 times to 1.2 times ("Signal 8" on the race card; `CAR88` in
+`js/engine/constants.js`, frozen once shipped), never in a daily season or challenge. The
+leaderboard takes a `car88` career only when the serial and owner match a claim, and shows
+its number. The 3D car, its reveal and `playerCar(ctx)` for every cutscene are in
+`js/scenes/hk88.js`; cutscenes use a light version (half-size livery, plain materials).
+The reveal and the title line offer a share picture with the serial number.
+
 ## Global leaderboard
 
 At retirement, players can submit their career under a display name. The boards:
@@ -367,7 +393,9 @@ Bacinger); the Yeongam, Misano and Vallelunga outlines are derived from
 [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap
 contributors, available under the Open Database Licence. Macau's is drawn by hand, and the
 imaginary Hong Kong circuits are traced along real roads on an OpenStreetMap map. The cutscenes use
-[three.js](https://github.com/mrdoob/three.js) (MIT, Copyright 2010-2024 three.js authors).
+[three.js](https://github.com/mrdoob/three.js) (MIT, Copyright 2010-2024 three.js authors). The
+香港 brush strokes on the #88 Hong Kong Edition are the outlines of two characters from
+[Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) (SIL Open Font License 1.1).
 
 All teams, drivers and sponsors are fictional. This is a fan-made game and isn't affiliated
 with Formula 1, the FIA or any team.

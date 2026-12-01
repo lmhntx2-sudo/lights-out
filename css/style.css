@@ -860,3 +860,18 @@ div.tier { cursor: default; }
 .legend-tag.big { font-size: 13px; margin-left: 12px; padding: 1px 8px; }
 .lb-goal.legend { background: var(--purple); color: #fff; }
 .tabs { flex-wrap: wrap; }
+
+/* The #88 Hong Kong Edition: title line, claim button, wet-race chip, reveal. */
+.car88-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: linear-gradient(100deg, rgba(168,16,28,.28), rgba(228,182,78,.16)); border: 1px solid rgba(228,182,78,.35); font-size: 14px; }
+.car88-line .c88-badge { font-family: var(--display); font-style: italic; font-weight: 900; color: #1a0508; background: linear-gradient(180deg, #ffe293, #d8a948); border-radius: 6px; padding: 1px 7px; }
+.car88-line .c88-name { font-weight: 700; }
+.car88-line .c88-mine { color: #ffe293; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(255,226,147,.55); text-underline-offset: 3px; }
+.car88-line .c88-mine:hover { color: #fff3c9; }
+.car88-line .c88-count { opacity: .85; }
+.car88-line .claim88 { margin-left: auto; }
+.claim88-card { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: rgba(168,16,28,.22); border: 1px solid rgba(228,182,78,.4); }
+.claim88-card p { margin: 0 0 8px; }
+.rc.r88 { background: #a8101c; color: #ffe293; }
+.reveal88 .row { margin-top: 14px; }
+.reveal88 .serial88 { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 44px; color: #e4b64e; margin: 0 0 8px; }
+.lb-goal.car88 { background: #e4b64e; color: #1a0508; }

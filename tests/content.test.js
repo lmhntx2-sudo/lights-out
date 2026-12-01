@@ -104,7 +104,7 @@ test('careers started on content version 3 play exactly as they did', () => {
 });
 
 test('new careers record the content version, old ones keep having none', () => {
-  assert.equal(CONTENT_VERSION, 4);
+  assert.equal(CONTENT_VERSION, 5);
   assert.equal(newGame(setup('cv-new')).setup.cv, CONTENT_VERSION);
   assert.equal('cv' in newGame(setup('cv-old', 0, { cv: 1 })).setup, false, 'version 1 is stored as no cv, like saves from before');
 
@@ -113,12 +113,13 @@ test('new careers record the content version, old ones keep having none', () => 
   assert.equal(validateSetup(setup('cv-check', 0, { cv: 2 })).cv, 2);
   assert.equal(validateSetup(setup('cv-check', 0, { cv: 3 })).cv, 3);
   assert.equal(validateSetup(setup('cv-check', 0, { cv: 4 })).cv, 4);
-  for (const cv of [0, 5, 1.5, '2']) {
+  assert.equal(validateSetup(setup('cv-check', 0, { cv: 5 })).cv, 5);
+  for (const cv of [0, 6, 1.5, '2']) {
     assert.throws(() => validateSetup(setup('cv-check', 0, { cv })), ReplayError, `cv ${cv}`);
   }
 
   // Both kinds replay, and an old career gets back exactly the setup it had.
-  for (const cv of [1, 2, 3, 4]) {
+  for (const cv of [1, 2, 3, 4, 5]) {
     const s = play(newGame(validateSetup(setup(`cv-replay-${cv}`, cv, { cv }))), { affordable: true });
     const saved = JSON.parse(JSON.stringify(s));
     const r = replayCareer(saved.setup, saved.log);

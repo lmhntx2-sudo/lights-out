@@ -16,6 +16,7 @@ import { store } from '../store.js';
 import { coffeeButton } from './donate.js';
 import { openGrid } from './grid.js';
 import { openHallOfFame, openAchievements, openSettings, openBackup, openAbout, allUnlocked, openLeaderboard, confirmDialog } from './modals.js';
+import { car88Line } from './hk88.js';
 import { car } from './car.js';
 import { circuit } from './circuit.js';
 import { TRACKS, CALENDARS } from '../data/tracks.js';
@@ -117,7 +118,8 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     style: 'fighter',
     bg: 'prodigy',
     helmet: { c1: '#F2F2F2', c2: '#E8002D', p: 'stripe' },
-    number: 2 + Math.floor(Math.random() * 98),
+    // An #88 owner starts on 88; any number can still be picked.
+    number: store.car88() ? 88 : 2 + Math.floor(Math.random() * 98),
     seed: cleanSeed(seed) || newSeed(),
     // 'standard' or 'legend'. It is not part of the setup unless it is Legend.
     diff: diff === 'legend' || heir?.diff === 'legend' ? 'legend' : 'standard',
@@ -180,6 +182,7 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     h('div', { class: 'word-wrap' }, word, lap),
     h('p', { class: 'tagline' }, t('A racing life, from a battered kart at eight to your final lap in Formula 1. '), h('strong', null, t('Every call on the pit wall is yours.'))),
     actions,
+    dly ? null : car88Line(app, save),
     h(
       'nav',
       { class: 'title-links', 'aria-label': t('More') },
@@ -219,7 +222,7 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
   const updatePreview = () => {
     preview.replaceChildren(helmet(form.helmet, { gold: app.supporter, label: t('Your helmet') }));
     drawDesigns();
-    carPreview.replaceChildren(car({ color: form.helmet.c1, accent: form.helmet.c2, number: form.number, helmet: form.helmet.c1 }, { label: t('Your car, number {n}', { n: form.number }) }));
+    carPreview.replaceChildren(car({ color: form.helmet.c1, accent: form.helmet.c2, number: form.number, helmet: form.helmet.c1, hk88: !dly && !!store.car88() }, { label: t('Your car, number {n}', { n: form.number }) }));
   };
 
   const numIn = h('input', { class: 'input num-input', type: 'number', min: 2, max: 99, value: form.number, 'aria-label': t('Race number, 2 to 99') });
@@ -342,7 +345,9 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     }
     // Beating the game once opens the secret race at Kai Tak in every career after.
     const secret = kaiTakUnlocked({ ach: allUnlocked(app), lives: store.lives() });
-    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}), ...(secret ? { kaitak: true } : {}) }, { vs });
+    // The #88 Hong Kong Edition rides along in every career after the claim.
+    const car88 = store.car88();
+    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}), ...(secret ? { kaitak: true } : {}), ...(car88 ? { car88: { serial: car88.serial, owner: car88.owner } } : {}) }, { vs });
     if (save && save.stage !== 'retired') confirmDialog(t('Start a new career?'), t("Starting a new career replaces {name}'s unfinished one. Continue?", { name: save.driver.name }), t('Start a new career'), go);
     else go();
   });

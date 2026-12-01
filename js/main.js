@@ -47,6 +47,8 @@ const app = {
 
   // vs: a friend's result to beat, from a challenge link. It is only shown, never sent anywhere.
   startGame(setup, { vs } = {}) {
+    // An unclaimed Hong Kong win stays claimable after this career replaces it.
+    if (!isOneSeason({ setup })) store.keepClaim(store.loadGame());
     app.title = null;
     app.s = applyGrid(newGame(setup), store.grid());
     if (vs) app.s.vs = vs;

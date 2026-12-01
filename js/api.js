@@ -1,6 +1,6 @@
 // The global leaderboard, the only part of the game that needs the internet.
-// Nothing calls it on its own: every request comes from a button, and any
-// failure comes back as one plain sentence to show the player.
+// Requests come from buttons, apart from the #88 counter the title screen reads,
+// and any failure comes back as one plain sentence to show the player.
 import { t } from './i18n.js';
 import { SERVER } from './config.js';
 
@@ -16,6 +16,7 @@ export function localizeError(msg) {
   }
   if ((m = /^This career could not be verified\. (.*)$/.exec(msg))) return t('This career could not be verified. {why}', { why: m[1] });
   if ((m = /^Display name: (.*)$/.exec(msg))) return t('Display name: {why}', { why: localizeError(m[1]) });
+  if ((m = /^This Hong Kong win already claimed #(\d+) for another browser\.$/.exec(msg))) return t('This Hong Kong win already claimed #{n} for another browser.', { n: m[1] });
   if ((m = /^Use at least (\d+) characters\.$/.exec(msg))) return t('Use at least {n} characters.', { n: m[1] });
   if ((m = /^Use at most (\d+) characters\.$/.exec(msg))) return t('Use at most {n} characters.', { n: m[1] });
   return t(msg);
@@ -55,6 +56,18 @@ async function request(url, opts) {
 
 // board: 'all' or 'daily' (with date YYYY-MM-DD)
 export const fetchBoard = (board, date) => call(`${API}?board=${board}${date ? `&date=${encodeURIComponent(date)}` : ''}`);
+
+// The #88 Hong Kong Edition: how many of the 1,000 numbered cars are left, and
+// claiming one with a career that won the Hong Kong Grand Prix in Formula 1.
+export const fetchCar88 = () => call(`${API}?board=car88`);
+
+export function claimCar88(s, owner) {
+  return call(`${API}?claim88`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ setup: s.setup, actions: s.log, owner }),
+  });
+}
 
 // Careers started before the leaderboard existed have no log to verify.
 export const canSubmit = (s) => !!(s?.retired && s.setup && Array.isArray(s.log) && s.log.length);

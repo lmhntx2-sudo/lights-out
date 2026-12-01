@@ -14,6 +14,18 @@ export const contentVersion = (s) => s.setup?.cv ?? 1;
 // Legend difficulty: see LEGEND in constants.js.
 export const isLegend = (s) => s?.setup?.diff === 'legend';
 
+// The #88 Hong Kong Edition (CAR88 in constants.js) only counts in a Formula 1
+// race of a career that started with it (setup.car88, version 5), and never in a
+// daily season (setup.mode 'oneseason', see oneseason.js) or a daily challenge.
+export const car88On = (s, series) => series === 'F1' && contentVersion(s) >= 5 && !!s.setup?.car88 && s.setup?.mode !== 'oneseason' && !s.daily;
+
+// A Formula 1 win at the Hong Kong Grand Prix in this career (see finishRace).
+export const hkWin = (s) => !!s?.career?.cups?.some((c) => c.s === 'F1' && c.t === 'hongkong');
+
+// A Hong Kong win that can claim a #88: the race is there from version 4, and
+// daily seasons and challenges never claim.
+export const claimable = (s) => hkWin(s) && contentVersion(s) >= 4 && s.setup?.mode !== 'oneseason' && !s.daily;
+
 // The secret race at Kai Tak is open for good once the player has beaten the game:
 // a world title in any career (the f1_champ achievement), or a finished career
 // that reached Formula 1. ach: the achievements this browser has; lives: its

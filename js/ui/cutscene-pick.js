@@ -10,7 +10,7 @@ import { t, trackName } from '../i18n.js';
 // Places with a scene of their own. Everyone else gets a home crowd in their flag's colours.
 export const PLACES = { HK: 'hk', JP: 'jp', KR: 'kr', TW: 'tw', MO: 'mo' };
 
-export const SCENES = ['debut', 'win', 'title', 'proposal', 'baby', 'retire', 'hk', 'hkgp', 'kaitak', 'jp', 'kr', 'tw', 'mo', 'home'];
+export const SCENES = ['debut', 'win', 'title', 'proposal', 'baby', 'retire', 'hk', 'hkgp', 'kaitak', 'jp', 'kr', 'tw', 'mo', 'home', 'hk88'];
 
 // What act() remembers from before a press.
 export const snapshot = (s) => ({ firsts: { ...s.career.firsts }, flags: { ...s.flags } });

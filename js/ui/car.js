@@ -22,8 +22,16 @@ const tyre = (x, y, w, hgt, id) => `<rect x="${x}" y="${y}" width="${w}" height=
     <path d="M${x + 4} ${y + 2.2}h${w - 8}" stroke="rgba(255,255,255,.14)" stroke-width="1.2" stroke-linecap="round"/>`;
 
 // A top-down Formula 1 car, nose to the right, in the team's livery with the race number.
-export function carSvg({ color = '#E10600', accent = '#FFFFFF', number = '', helmet = '#F2F2F2' } = {}, { label } = {}) {
-  const ink = isLight(color) ? '#111111' : '#FFFFFF';
+// The #88 Hong Kong Edition from above: candy red, gold flanks, a white bauhinia of our own.
+const BAUHINIA = Array.from({ length: 5 }, (_, k) => `<path transform="rotate(${k * 72 - 14})" d="M.4-.5C5.4-1.6 7.8-6.3 4.2-10.6 3-9.4 1.2-9.4-.6-9.2-3.6-7.7-3.6-3.4.4-.5Z"/>`).join('');
+const HK88 = `<g class="hk88"><path d="M58 31.6C78 26.6 100 26.4 114 28.4M58 58.4C78 63.4 100 63.6 114 61.6" fill="none" stroke="#e4b64e" stroke-width="5" stroke-linecap="round"/><g transform="translate(56 45) scale(.75)" fill="#f4f0e7">${BAUHINIA}<circle r="1.2"/></g></g>`;
+
+export function carSvg({ color = '#E10600', accent = '#FFFFFF', number = '', helmet = '#F2F2F2', hk88 = false } = {}, { label } = {}) {
+  if (hk88) {
+    color = '#a8101c';
+    accent = '#e4b64e';
+  }
+  const ink = hk88 ? '#e4b64e' : isLight(color) ? '#111111' : '#FFFFFF';
   const edge = isLight(color) ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.18)';
   const id = `lc${++uid}`;
   return `<svg class="car" viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
@@ -80,6 +88,7 @@ export function carSvg({ color = '#E10600', accent = '#FFFFFF', number = '', hel
     <rect x="187.5" y="7.4" width="26" height="4.2" rx="1.5" fill="#141419"/>
     <rect x="187.5" y="78.4" width="26" height="4.2" rx="1.5" fill="#141419"/>
     <path d="M196 42.6 205.5 43.6C207.6 44 207.6 46 205.5 46.4L196 47.4Z" fill="${color}"/>
+    ${hk88 ? HK88 : ''}
     ${number !== '' ? `<text x="86" y="50.6" text-anchor="middle" font-family="Saira, sans-serif" font-weight="900" font-style="italic" font-size="15" fill="${ink}">${number}</text>` : ''}
   </svg>`;
 }

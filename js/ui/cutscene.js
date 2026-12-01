@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { sfx } from './sfx.js';
 import { F1_TEAMS } from '../data/teams.js';
 import { raceNumber } from '../engine/player.js';
+import { car88On } from '../engine/helpers.js';
 import { t } from '../i18n.js';
 
 let loading = null;
@@ -34,6 +35,8 @@ export function sceneContext(s) {
     helmet: { c1: '#f2f2f2', c2: '#e8002d', ...s.driver.helmet },
     number: raceNumber(s),
     nat: s.driver.nat,
+    // The #88 Hong Kong Edition stands in for the team car in Formula 1 (scenes/hk88.js playerCar).
+    car88: car88On(s, 'F1') && s.career?.series === 'F1',
     rivals: rivals.length ? rivals : F1_TEAMS.map((x) => ({ color: x.color, accent: x.accent || '#ffffff' })),
   };
 }
@@ -140,12 +143,41 @@ export async function playCutscene(cut, ctx, { hold = null } = {}) {
   });
 }
 
+// One frame of a scene as a plain picture (w x h), for share pictures. Null without
+// WebGL or when the scenes cannot load.
+export async function sceneStill(name, ctx, at, w, h) {
+  let stage = null;
+  try {
+    const mod = await Promise.race([load(), timeout(6000)]);
+    const canvas = document.createElement('canvas');
+    stage = mod.createStage(canvas);
+    stage.renderer.setPixelRatio(1);
+    stage.renderer.setSize(w, h, false);
+    stage.camera.aspect = w / h;
+    stage.camera.zoom = 1;
+    stage.camera.updateProjectionMatrix();
+    const scene = mod.BUILDERS[name](stage, ctx);
+    for (let x = 0; x <= at; x += 1 / 30) scene.update(x, 1 / 30);
+    stage.renderer.render(stage.scene, stage.camera);
+    // Copy it out at once: a WebGL picture is only readable until the next frame.
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    out.getContext('2d').drawImage(canvas, 0, 0);
+    return out;
+  } catch {
+    return null;
+  } finally {
+    stage?.dispose();
+  }
+}
+
 // For trying scenes out on localhost: /#cutscene=hk, /#cutscene=home:FR, or
-// /#cutscene=jp@4.5 to stop at 4.5 seconds.
+// /#cutscene=jp@4.5 to stop at 4.5 seconds. /#cutscene=win:GB:88 gives the player the #88.
 export function previewCutscene(spec) {
   const [what, hold] = spec.split('@');
-  const [scene, nat = 'GB'] = what.split(':');
+  const [scene, nat = 'GB', mod] = what.split(':');
   const teams = F1_TEAMS.map((x) => ({ color: x.color, accent: x.accent || '#ffffff' }));
-  const ctx = { car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: 44, nat, rivals: teams.slice(1) };
+  const ctx = { car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: 44, nat, rivals: teams.slice(1), car88: mod === '88' };
   return playCutscene({ scene, title: scene.toUpperCase(), sub: `Preview of the ${scene} scene`, kicker: '🎬' }, ctx, { hold: hold ? Number(hold) : null });
 }
