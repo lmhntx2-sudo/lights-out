@@ -15,7 +15,7 @@ const NEON = ['#ff3b7a', '#ff2a2a', '#38e8ff', '#3dff8a', '#ffd23d', '#b35cff'];
 
 // A tower lit up in the driver's colours, with the race number on it.
 function tribute(ctx, w = 9, h = 70) {
-  const tex = canvasTexture(128, 512, (g, cw, ch) => {
+  const tex = canvasTexture(256, 512, (g, cw, ch) => {
     g.fillStyle = ctx.car.color;
     g.fillRect(0, 0, cw, ch);
     for (let i = 0; i < 4; i++) {
@@ -24,10 +24,21 @@ function tribute(ctx, w = 9, h = 70) {
       g.fillRect(0, ch * 0.8 + i * 26, cw, 14);
     }
     g.fillStyle = ctx.car.accent;
-    g.font = '900 italic 88px Saira, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(String(ctx.number), cw / 2, ch / 2);
+    // Upright, and 88 as two 8s. An italic 88 clipped by this face reads as a 6.
+    const num = String(ctx.number ?? '');
+    const face = (px) => `900 ${px}px Saira, "Arial Black", sans-serif`;
+    if (num === '88') {
+      g.font = face(112);
+      g.fillText('8', cw * 0.34, ch / 2);
+      g.fillText('8', cw * 0.66, ch / 2);
+    } else {
+      let px = 140;
+      g.font = face(px);
+      while (px > 48 && g.measureText(num).width > cw - 28) g.font = face((px -= 6));
+      g.fillText(num, cw / 2, ch / 2);
+    }
   });
   const sideTex = windowsTexture(77, { lit: 0.6 });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), [
@@ -255,7 +266,9 @@ function boards() {
   return tex;
 }
 
-export function hkgp({ scene, camera }, ctx) {
+// The harbourfront at night, shared by the first-time announcement and the
+// race-day choice. The player's car is the #88 livery when the career runs it.
+function harbourNight({ scene }, ctx) {
   const L = 2400;
   sky(scene, { top: '#03050f', mid: '#1a2352', bottom: '#0c1226', stars: 90, fog: ['#0d1430', 220, 1100] });
   // Moonlight off the harbour and floodlights over the track.
@@ -351,12 +364,18 @@ export function hkgp({ scene, camera }, ctx) {
     // The player leads, in the #88 when the career runs it.
     const m = i === 0 ? playerCar(ctx) : makeCar(c);
     scene.add(m);
-    m.position.z = i % 2 ? 1.9 : -1.9;
-    return { m, gap: i === 0 ? 0 : 9 + i * 7 + (i % 2) * 2 };
+    const z = i % 2 ? 1.9 : -1.9;
+    m.position.z = z;
+    return { m, gap: i === 0 ? 0 : 9 + i * 7 + (i % 2) * 2, z };
   });
   const lead = (t) => -150 + t * 70;
-
   const fw = makeFireworks(scene, { size: 2.8 });
+  return { cars, grand, wheel, lasers, fw, lead };
+}
+
+export function hkgp(stage, ctx) {
+  const { scene, camera } = stage;
+  const { cars, grand, wheel, lasers, fw, lead } = harbourNight(stage, ctx);
   fireworksShow(scene, fw, { from: 3.6, n: 20, x: [-160, 200], y: [55, 110], z: 30, colors: ['#de2910', '#ffffff', '#ffd76a', ctx.car.color, '#ff7ac8'], gap: 0.26 });
 
   // Trackside on the harbour wall as the pack goes by, then up over the water.
@@ -391,6 +410,86 @@ export function hkgp({ scene, camera }, ctx) {
       fw.update(t, dt);
       if (t < 3.2) shot1(t);
       else shot2(t);
+    },
+  };
+}
+
+// The race-day call at Central. Same harbour, new cameras: the wheel when the
+// lap comes alive, the wall by the Convention Centre when it does not, and the
+// waterfront straight for the other option. branch is { picked, ok }.
+export function hkgpchoice(stage, ctx) {
+  const { scene, camera } = stage;
+  const { cars, grand, wheel, lasers, fw, lead } = harbourNight(stage, ctx);
+  const branch = ctx.branch || { picked: 0, ok: true };
+  const dive = branch.picked === 1;
+  const ok = branch.ok !== false;
+  if (ok) fireworksShow(scene, fw, { from: 3.5, n: 14, x: [10, 200], y: [40, 100], z: 24, colors: ['#de2910', '#ffffff', '#ffd76a', ctx.car.color], gap: 0.24 });
+  const sparks = makePuffs(scene, { color: '#ffb15a', max: 70, life: 0.55, size: 0.55, additive: true, gravity: 3, grow: 0.5 });
+  const fov = (f) => {
+    if (camera.fov !== f) {
+      camera.fov = f;
+      camera.updateProjectionMatrix();
+    }
+  };
+  const place = (t) => {
+    const slide = !dive && !ok ? smooth(seg(t, 3.3, 5.1)) : 0;
+    const pass = dive ? smooth(seg(t, 2.8, 5.4)) : 0;
+    for (const [i, c] of cars.entries()) {
+      let gap = c.gap;
+      if (dive && ok && i === 1) gap = lerp(c.gap - 14, c.gap + 8, pass);
+      if (dive && !ok && i === 0) gap = lerp(0, 16, pass);
+      if (dive && !ok && i === 1) gap = lerp(c.gap - 8, c.gap - 18, pass);
+      const x = lead(t) - gap;
+      const z = c.z + (i === 0 ? slide * 8.4 : 0);
+      c.m.position.x = x;
+      c.m.position.z = z;
+      c.m.rotation.y = i === 0 ? slide * 0.62 : 0;
+      c.m.userData.spin(x);
+      if (i === 0 && slide > 0.15 && slide < 0.96) sparks.emit(t, [x + 1.2, 0.35, z + 0.4], [6, 1.4, 2], 2, 0.8);
+    }
+    return { x: lead(t), slide };
+  };
+  const cam = (t, x) => {
+    const tall = camera.aspect < 0.8;
+    const yLift = tall ? 0.7 : 0;
+    if (!dive && ok) {
+      // Low, just behind the car, so the livery reads and the wheel sits above it.
+      if (t < 4.8) {
+        const u = smooth(seg(t, 0.3, 4.4));
+        camera.position.set(x - lerp(12, 6, u), 1.85 + yLift, lerp(-11, -8, u));
+        camera.lookAt(x + 1, lerp(1.4, 6, u) + yLift * 0.3, lerp(-1, 14, u));
+        fov(tall ? 56 : 50);
+      } else {
+        const u = smooth(seg(t, 4.8, 7.2));
+        camera.position.set(lerp(x - 8, 30, u), lerp(2.2, 30, u), lerp(-7.5, -60, u));
+        camera.lookAt(lerp(x + 4, 160, u), lerp(6, 22, u), lerp(12, 30, u));
+        fov(48);
+      }
+      return;
+    }
+    if (!dive) {
+      // Across the track, so the slide into the city-side wall reads.
+      camera.position.set(x - 5, 1.55 + yLift, -7);
+      camera.lookAt(x + 2, 1.0, 6);
+      fov(tall ? 54 : 44);
+      return;
+    }
+    camera.position.set(x - 11, 1.7 + yLift, -8);
+    camera.lookAt(x + 7, 1.4, 0.4);
+    fov(tall ? 52 : 40);
+  };
+  return {
+    duration: 7.2,
+    capAt: 2.4,
+    cues: ok ? [[0.4, 'go'], [1.15, 'go'], [3.6, dive ? 'go' : 'win']] : [[0.4, 'go'], [4.3, 'ko']],
+    update(t, dt) {
+      const { x } = place(t);
+      grand.userData.update(t, ok ? 1.15 : 0.9);
+      wheel.userData.update(t);
+      lasers.update(t);
+      fw.update(t, dt);
+      sparks.update(t, dt);
+      cam(t, x);
     },
   };
 }

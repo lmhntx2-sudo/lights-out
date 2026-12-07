@@ -52,10 +52,11 @@ function press(s, cuts, fn, log = []) {
   const before = snapshot(s);
   const lastN = s.fn;
   const pendN = s.pending?.n;
+  const pendId = s.pending?.id || null;
   fn();
   const fresh = s.feed.filter((e) => e.n > lastN);
   log.push(...fresh);
-  const cut = pickCutscene(s, before, fresh, pendN ? s.feed.find((e) => e.n === pendN) : null);
+  const cut = pickCutscene(s, before, fresh, pendN ? s.feed.find((e) => e.n === pendN) : null, { pendId, nowPending: s.pending?.id || null });
   if (cut) cuts.push({ ...cut, year: s.year });
 }
 
@@ -76,6 +77,24 @@ function invited(prefix, nat = 'GB') {
   }
   return { s: null, cuts: [] };
 }
+
+test('the black envelope cutscene plays before the choice, and the runway still plays when you go', () => {
+  let found = null;
+  for (let i = 0; i < 12 && !found; i++) {
+    const run = play(newGame(setup(`env-cut-${i}`, 'HK', OPEN)), { until: atInvite });
+    const env = run.cuts.filter((c) => c.scene === 'envelope');
+    if (atInvite(run.s) && env.length === 1) found = run;
+  }
+  assert.ok(found, 'a season ended on the invitation without a bigger scene taking its place');
+  assert.equal(found.cuts.filter((c) => c.scene === 'envelope')[0].title, 'A black envelope');
+  assert.equal(found.cuts.filter((c) => c.scene === 'envelope')[0].sub, "'Kai Tak. Midnight.'");
+  assert.equal(found.s.pending.id, 'kaitak_invite', 'the choice is still open');
+  const cuts = [];
+  press(found.s, cuts, () => choose(found.s, 0));
+  assert.equal(cuts.length, 1);
+  assert.equal(cuts[0].scene, 'kaitak');
+  assert.equal(cuts[0].title, 'Kai Tak after dark');
+});
 
 test('with Kai Tak open, the envelope comes after an F1 season, and the race changes no standings', () => {
   const { s } = invited('kaitak');

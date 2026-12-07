@@ -122,8 +122,18 @@ if (params.has('grid')) {
   const grid = decodeGrid(params.get('grid'));
   if (grid) import('./ui/grid.js').then((m) => m.openGrid(app, { incoming: grid }));
 }
-// Try a cutscene on its own, on localhost only: /#cutscene=jp or /#cutscene=home:FR
-if (['localhost', '127.0.0.1'].includes(location.hostname) && location.hash.startsWith('#cutscene=')) {
-  import('./ui/cutscene.js').then((m) => m.previewCutscene(decodeURIComponent(location.hash.slice(10))));
+// Localhost only. /#cutscene=jp or /#cutscene=envelope@3.2 previews a scene.
+// /#choice=kaitak_invite and /#choice=hk_gp drive a career to that decision and
+// play it through the real button, so the new scenes can be checked in the browser.
+// ?l=zh (or ja, ko) sets the language for that preview and does not save it.
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const devCut = location.hash.startsWith('#cutscene=');
+  const devChoice = location.hash.startsWith('#choice=');
+  if ((devCut || devChoice) && params.get('l')) {
+    setLang(params.get('l'));
+    document.documentElement.lang = htmlLang();
+  }
+  if (devCut) import('./ui/cutscene.js').then((m) => m.previewCutscene(decodeURIComponent(location.hash.slice(10))));
+  else if (devChoice) import('./ui/choice-preview.js').then((m) => m.previewChoice(app, decodeURIComponent(location.hash.slice(8))));
 }
 ping('open');

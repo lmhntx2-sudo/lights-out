@@ -8,6 +8,7 @@ import { F1_TEAMS } from '../data/teams.js';
 import { raceNumber } from '../engine/player.js';
 import { car88On } from '../engine/helpers.js';
 import { t } from '../i18n.js';
+import { previewCaption } from './cutscene-pick.js';
 
 let loading = null;
 const load = () => (loading ||= import('../scenes/index.js').catch((e) => {
@@ -67,7 +68,7 @@ export async function playCutscene(cut, ctx, { hold = null } = {}) {
   let scene;
   try {
     stage = mod.createStage(canvas);
-    scene = build(stage, ctx);
+    scene = build(stage, { ...ctx, branch: cut.branch || null, line: cut.line || '' });
   } catch (e) {
     console.error(e);
     stage?.dispose();
@@ -80,10 +81,12 @@ export async function playCutscene(cut, ctx, { hold = null } = {}) {
     let start = null;
     let last = 0;
     let raf = 0;
+    let timer = 0;
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
+      clearTimeout(timer);
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', stage.resize);
@@ -130,6 +133,21 @@ export async function playCutscene(cut, ctx, { hold = null } = {}) {
       raf = requestAnimationFrame(frame);
     };
     skip.focus({ preventScroll: true });
+    let reduced = false;
+    try {
+      reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch { /* no matchMedia */ }
+    // One still frame at the caption, then Skip (or a few seconds). The letterbox
+    // and the caption do not animate either: the stylesheet drops those transitions.
+    if (hold == null && reduced) {
+      const at = scene.capAt || 0;
+      el.classList.add('in', 'still', 'cap');
+      for (let x = 0; x <= at; x += 1 / 30) scene.update(x, 1 / 30);
+      stage.renderer.render(stage.scene, stage.camera);
+      start = performance.now();
+      timer = setTimeout(finish, 4500);
+      return;
+    }
     // A preview that stops at a given second: step there without waiting for
     // animation frames (a hidden tab gets none), then show that one frame.
     if (hold != null) {
@@ -177,7 +195,13 @@ export async function sceneStill(name, ctx, at, w, h) {
 export function previewCutscene(spec) {
   const [what, hold] = spec.split('@');
   const [scene, nat = 'GB', mod] = what.split(':');
+  const flag = mod || '';
   const teams = F1_TEAMS.map((x) => ({ color: x.color, accent: x.accent || '#ffffff' }));
-  const ctx = { car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: 44, nat, rivals: teams.slice(1), car88: mod === '88' };
-  return playCutscene({ scene, title: scene.toUpperCase(), sub: `Preview of the ${scene} scene`, kicker: '🎬' }, ctx, { hold: hold ? Number(hold) : null });
+  const ctx = {
+    car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: flag.includes('88') ? 88 : 44, nat,
+    rivals: teams.slice(1), car88: flag === '88' || flag.startsWith('88'),
+  };
+  const words = previewCaption(scene, nat, flag);
+  const cut = words || { scene, title: scene.toUpperCase(), sub: `Preview of the ${scene} scene`, kicker: '🎬' };
+  return playCutscene({ scene, ...cut }, ctx, { hold: hold ? Number(hold) : null });
 }

@@ -60,6 +60,7 @@ export function mountGame(app) {
 function act(app, fn, { animate = false } = {}) {
   const s = app.s;
   const pendN = s.pending?.n;
+  const pendId = s.pending?.id || null;
   const achBefore = s.ach.length;
   const before = snapshot(s);
   try {
@@ -79,9 +80,14 @@ function act(app, fn, { animate = false } = {}) {
   const updated = pendN ? rerender(app, pendN) : null;
   const animated = animate && app.settings.anim !== 'off';
   const added = appendNew(app, animated);
+  const fresh = s.feed.filter((e) => e.n > prevN);
+  const resolved = pendN ? s.feed.find((e) => e.n === pendN) : null;
+  const cut = before && cutscenesOn(app) ? pickCutscene(s, before, fresh, resolved, { pendId, nowPending: s.pending?.id || null }) : null;
+  // A scene that plays before a choice keeps the buttons off the screen until it ends.
+  if (cut?.before && s.pending) app.view.holdChoice = s.pending.n;
   app.refresh();
   for (const id of s.ach.slice(achBefore)) if (freshAch.includes(id)) achToast(id, s.driver.nat);
-  celebrate(app, s.feed.filter((e) => e.n > prevN), pendN ? s.feed.find((e) => e.n === pendN) : null, animated, before);
+  celebrate(app, fresh, resolved, animated, cut);
   if (s.nudge) {
     const reason = s.nudge;
     delete s.nudge;
@@ -92,16 +98,20 @@ function act(app, fn, { animate = false } = {}) {
 }
 
 // Sounds, confetti, cutscenes and the championship moment.
-function celebrate(app, fresh, resolved, animated, before) {
+function celebrate(app, fresh, resolved, animated, cut) {
   const motion = app.settings.anim !== 'off';
   if (resolved?.rolled) (resolved.ok ? sfx.ok : sfx.ko)();
   if (fresh.some((e) => e.k === 'event' && e.radio && e.picked == null)) setTimeout(sfx.radio, 300);
   const champ = fresh.find((e) => e.k === 'season' && e.champion);
   const win = fresh.filter((e) => e.k === 'race' && e.me && !e.me.dnf && e.me.pos === 1).pop();
   // The biggest moment of this press gets a 3D scene, after the timing tower has played out.
-  const cut = before && cutscenesOn(app) ? pickCutscene(app.s, before, fresh, resolved) : null;
   const wait = animated && fresh.some((e) => e.k === 'race') ? 1450 * (app.settings.anim === 'fast' ? 0.5 : 1) : 0;
-  const play = () => playCutscene(cut, sceneContext(app.s));
+  const play = () => playCutscene(cut, sceneContext(app.s)).finally(() => {
+    if (app.view?.holdChoice != null) {
+      app.view.holdChoice = null;
+      app.refresh?.();
+    }
+  });
   if (champ) {
     const show = (played) => {
       if (!played) sfx.title();
@@ -722,6 +732,12 @@ function renderDock(app) {
   const key = p.type === 'choice' ? `c${p.n}` : p.type === 'offers' ? `o${s.year}` : null;
   if (key && key !== app.view.dockKey) app.view.dockAt = performance.now();
   app.view.dockKey = key;
+
+  if (p.type === 'choice' && app.view.holdChoice === p.n) {
+    // The cutscene is the invitation. The buttons appear when it ends or is skipped.
+    dock.replaceChildren(inner);
+    return;
+  }
 
   if (p.type === 'choice') {
     inner.append(

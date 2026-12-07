@@ -33,6 +33,7 @@ function play(s) {
     const before = snapshot(s);
     const lastN = s.fn;
     const pendN = s.pending?.n;
+    const pendId = s.pending?.id || null;
     const p = prompt(s);
     if (p.type === 'choice') {
       seen.add(s.pending.id);
@@ -43,7 +44,7 @@ function play(s) {
     if (se?.series === 'F1' && cals[cals.length - 1]?.year !== se.year) cals.push({ year: se.year, cal: se.cal.slice() });
     const fresh = s.feed.filter((e) => e.n > lastN);
     log.push(...fresh);
-    const cut = pickCutscene(s, before, fresh, pendN ? s.feed.find((e) => e.n === pendN) : null);
+    const cut = pickCutscene(s, before, fresh, pendN ? s.feed.find((e) => e.n === pendN) : null, { pendId, nowPending: s.pending?.id || null });
     if (cut) cuts.push({ ...cut, year: s.year });
   }
   return { s, seen, cals, log, cuts };
@@ -103,6 +104,22 @@ test('the announcement plays the race on the harbourfront, captioned with the ra
     assert.equal(cut.scene, 'hkgp');
     assert.equal(cut.title, 'Formula 1 comes to Hong Kong');
     assert.equal(cut.kicker, '🇭🇰');
+  }
+});
+
+test('the Central choice plays the harbour afterwards, and the announcement scene is unchanged', () => {
+  const choices = runs.flatMap((r) => r.cuts.filter((c) => c.scene === 'hkgpchoice'));
+  assert.ok(choices.length >= 1, 'a career took the Hong Kong call');
+  for (const c of choices) {
+    assert.ok(c.title && c.sub);
+    assert.equal(c.before, undefined);
+    assert.ok(c.branch && (c.branch.picked === 0 || c.branch.picked === 1));
+    assert.equal(typeof c.branch.ok, 'boolean');
+  }
+  for (const { cuts } of runs) {
+    const ann = cuts.filter((c) => c.scene === 'hkgp');
+    assert.equal(ann.length, 1, 'the first-time harbour scene still plays once');
+    assert.equal(ann[0].title, 'Formula 1 comes to Hong Kong');
   }
 });
 
