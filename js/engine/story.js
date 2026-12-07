@@ -131,6 +131,35 @@ function render(ev, s, c, k) {
   };
 }
 
+// The words of an event in the current language, including each outcome.
+// Reads nothing random and writes nothing, so a caption can quote the game.
+export function eventCopy(id, c = {}) {
+  const ev = EVENTS[id];
+  if (!ev) return null;
+  const dummy = {
+    driver: { stats: {}, caps: {} },
+    career: { series: 'F1' },
+    season: { series: 'F1' },
+    flags: {},
+    setup: {},
+  };
+  for (const k of ['pace', 'racecraft', 'composure', 'consistency', 'technical', 'fitness', 'wet']) dummy.driver.stats[k] = 50;
+  const shown = render(ev, dummy, c, 0);
+  const layers = wordsOf(ev, 0);
+  const lists = choiceWords(layers, dummy, c);
+  const base = choicesOf(ev, dummy, c);
+  const choices = base.map((ch, i) => {
+    const word = (key) => {
+      const l = lists.find((x) => x[i]?.[key] != null);
+      return val(l ? l[i][key] : ch[key], dummy, c);
+    };
+    // English keeps { text, fx } on the choice. A translation replaces text with a string.
+    const asText = (v) => (v && typeof v === 'object' ? val(v.text, dummy, c) : v);
+    return { label: shown.choices[i]?.label ?? word('label'), ok: asText(word('ok')), ko: ch.ko ? asText(word('ko')) : null };
+  });
+  return { title: shown.title, text: shown.text, choices };
+}
+
 export function present(s, ev, c, after = null) {
   const k = wordingOf(s, ev, c);
   const w = render(ev, s, c, k);

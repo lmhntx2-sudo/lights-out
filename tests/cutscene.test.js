@@ -1,7 +1,8 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, prompt, advance, choose, pickOffer, autoPick } from '../js/engine/game.js';
-import { pickCutscene, snapshot, SCENES, PLACES } from '../js/ui/cutscene-pick.js';
+import { pickCutscene, snapshot, SCENES, PLACES, quotedLine, previewCaption } from '../js/ui/cutscene-pick.js';
+import { eventCopy } from '../js/engine/story.js';
 import { setLang } from '../js/i18n.js';
 
 afterEach(() => setLang('en'));
@@ -25,13 +26,14 @@ function play(s) {
     const before = snapshot(s);
     const lastN = s.fn;
     const pendN = s.pending?.n;
+    const pendId = s.pending?.id || null;
     const p = prompt(s);
     if (p.type === 'choice') choose(s, ['romance', 'proposal', 'baby'].includes(s.pending.id) ? 0 : s.fn % 3 === 0 ? autoPick(s) : s.fn % p.choices.length);
     else if (p.type === 'offers') pickOffer(s, bestOffer(s, p.offers));
     else advance(s);
     const fresh = s.feed.filter((e) => e.n > lastN);
     const resolved = pendN ? s.feed.find((e) => e.n === pendN) : null;
-    const cut = pickCutscene(s, before, fresh, resolved);
+    const cut = pickCutscene(s, before, fresh, resolved, { pendId, nowPending: s.pending?.id || null });
     if (cut) cuts.push({ ...cut, year: s.year });
   }
   return { s, cuts };
@@ -64,6 +66,82 @@ test('drivers from Hong Kong, Japan, Korea, Taiwan and Macau get their own city'
     for (let i = 0; i < 10 && !found; i++) found = play(newGame(setup(`place-${nat}-${i}`, nat))).cuts.find((c) => c.scene === place);
     assert.ok(found, `${nat} gets the ${place} scene`);
     assert.ok(found.title, `${nat}: caption`);
+  }
+});
+
+const bare = (nat = 'HK') => ({ driver: { nat }, career: { firsts: {} }, flags: {} });
+const snap = () => ({ firsts: {}, flags: {} });
+
+test('the black envelope is quoted from the event, in every language, before the choice', () => {
+  const lines = {
+    en: "'Kai Tak. Midnight.'",
+    zh: '「啟德。午夜。」',
+    ja: '「啓徳。真夜中。」',
+    ko: '"카이탁. 자정."',
+  };
+  const titles = { en: 'A black envelope', zh: '黑色信封', ja: '黒い封筒', ko: '검은 봉투' };
+  for (const [lang, line] of Object.entries(lines)) {
+    setLang(lang);
+    const copy = eventCopy('kaitak_invite', { again: false, nat: 'HK' });
+    assert.equal(quotedLine(copy.text), line, lang);
+    assert.equal(copy.title, titles[lang], lang);
+    const fresh = [{ k: 'event', title: copy.title, text: copy.text, picked: null }];
+    const s = bare();
+    const state = JSON.stringify(s);
+    const cut = pickCutscene(s, snap(), fresh, null, { pendId: null, nowPending: 'kaitak_invite' });
+    assert.equal(JSON.stringify(s), state, 'the picker does not touch the career');
+    assert.equal(cut.scene, 'envelope');
+    assert.equal(cut.title, titles[lang]);
+    assert.equal(cut.sub, line);
+    assert.equal(cut.before, true);
+    assert.equal(cut.line, line);
+    assert.equal(pickCutscene(bare(), snap(), fresh, null, { pendId: 'kaitak_invite', nowPending: 'kaitak_invite' }), null, 'not again while it is already open');
+    assert.equal(previewCaption('envelope', 'HK').sub, line);
+  }
+});
+
+test('a world title on the same press still wins over the envelope', () => {
+  const copy = eventCopy('kaitak_invite', { nat: 'GB' });
+  const fresh = [
+    { k: 'season', champion: true, series: 'F1', year: 2034 },
+    { k: 'event', title: copy.title, text: copy.text, picked: null },
+  ];
+  const cut = pickCutscene(bare('GB'), snap(), fresh, null, { pendId: null, nowPending: 'kaitak_invite' });
+  assert.equal(cut.scene, 'title');
+});
+
+test('the Hong Kong choice plays afterwards, in the option\'s own words, and not before it is taken', () => {
+  for (const lang of ['en', 'zh', 'ja', 'ko']) {
+    setLang(lang);
+    const copy = eventCopy('hk_gp', {});
+    const open = [{ k: 'event', title: copy.title, text: copy.text, picked: null }];
+    assert.equal(pickCutscene(bare(), snap(), open, null, { pendId: null, nowPending: 'hk_gp' }), null, `${lang}: no scene before the call`);
+    for (const [picked, ok] of [[0, true], [0, false], [1, true], [1, false]]) {
+      const ch = copy.choices[picked];
+      const resolved = { title: copy.title, choices: copy.choices, picked, ok, out: ok ? ch.ok : ch.ko };
+      const cut = pickCutscene(bare(), snap(), [], resolved, { pendId: 'hk_gp', nowPending: null });
+      assert.equal(cut.scene, 'hkgpchoice', `${lang} ${picked} ${ok}`);
+      assert.equal(cut.title, ch.label);
+      assert.equal(cut.sub, resolved.out);
+      assert.equal(cut.before, undefined);
+      assert.deepEqual(cut.branch, { picked, ok });
+      assert.ok(!/undefined|NaN/.test(`${cut.title} ${cut.sub}`));
+    }
+  }
+  setLang('en');
+  const harbour = previewCaption('hkgpchoice', 'HK', '88');
+  assert.equal(harbour.title, 'Feed off the harbour');
+  assert.match(harbour.sub, /Ferris wheel/);
+  const wall = previewCaption('hkgpchoice', 'HK', 'wall');
+  assert.match(wall.sub, /Convention Centre/);
+  assert.equal(wall.branch.ok, false);
+});
+
+test('decision scenes are built by the same player as the milestones', async () => {
+  const { BUILDERS } = await import('../js/scenes/index.js');
+  for (const id of ['envelope', 'hkgpchoice', 'hkgp', 'kaitak']) {
+    assert.ok(SCENES.includes(id));
+    assert.equal(typeof BUILDERS[id], 'function');
   }
 });
 
