@@ -1,0 +1,206 @@
+{
+  "project": "Lights Out",
+  "credit": "Lights Out / @lightouthk",
+  "player": "js/ui/cutscene.js",
+  "picker": "js/ui/cutscene-pick.js",
+  "hook": "js/ui/game.js act()",
+  "rule": "One scene per press. Milestones in pickCutscene run before decisionScene. The picker is pure.",
+  "sizeBudget": "A few KB gzipped per new scene. No video. choices.js is 3449 bytes gzipped. The places.js diff that adds hkgpchoice is about 2.6 KB gzipped.",
+  "car88": {
+    "flag": "ctx.car88 from sceneContext, true only for an F1 career with setup.car88",
+    "mesh": "playerCar(ctx) in js/scenes/hk88.js",
+    "numberRule": "88 must never render as 6. Do not fillText('88') in italic on a narrow canvas. tribute() draws two upright 8 glyphs."
+  },
+  "scenes": [
+    {
+      "id": "envelope",
+      "builder": "js/scenes/choices.js envelope",
+      "trigger": {
+        "decisionId": "kaitak_invite",
+        "when": "before",
+        "condition": "moment.nowPending === 'kaitak_invite' && moment.pendId !== 'kaitak_invite'",
+        "holdsChoice": true,
+        "wordsFrom": "The new open event card in fresh. Title is card.title. Subtitle and the pencil line are quotedLine(card.text)."
+      },
+      "outcomeBranches": [],
+      "duration": 6.5,
+      "capAt": 3.0,
+      "kicker": "🤫",
+      "cues": [{ "t": 2.85, "sound": "jet" }],
+      "cameraShots": [
+        {
+          "id": "room",
+          "start": 0,
+          "end": 2.3,
+          "fov": [50, 36],
+          "pos": [[2.5, 1.85, 2.55], [0.35, 1.12, 1.55]],
+          "look": [[-0.9, 0.85, -0.8], [-0.5, 0.58, 0.25]],
+          "note": "Hotel room after midnight. Dolly from the corner onto the black envelope and key card. Warm lamp, red and cyan sweeping the blinds."
+        },
+        {
+          "id": "window",
+          "start": 2.6,
+          "end": 4.5,
+          "fov": [50, 48],
+          "pos": [[0.2, 1.65, 1.45], [0.0, 1.7, 0.95]],
+          "look": [[12, 0.4, -30], [18, -0.2, -36]],
+          "note": "Through the blinds: Kowloon windows and the runway lamps on the harbour. Caption is on from 3.0s."
+        },
+        {
+          "id": "flip",
+          "start": 4.8,
+          "end": 6.5,
+          "fov": [34, 30],
+          "pos": [[0.05, 0.98, 1.2], [-0.25, 0.78, 0.85]],
+          "look": [[-0.45, 0.55, 0.32], [-0.45, 0.52, 0.32]],
+          "note": "Back on the envelope. It flips from 4.9s to 5.8s so the pencil line (ctx.line) faces the camera. Fade to black from 5.85s to 6.5s."
+        }
+      ],
+      "captions": {
+        "en": { "title": "A black envelope", "sub": "'Kai Tak. Midnight.'" },
+        "zh": { "title": "黑色信封", "sub": "「啟德。午夜。」" },
+        "ja": { "title": "黒い封筒", "sub": "「啓徳。真夜中。」" },
+        "ko": { "title": "검은 봉투", "sub": "\"카이탁. 자정.\"" }
+      },
+      "assets": [
+        "No files. kit.js: sky, lights, mat, halo, makeHelmet, makeSkyline, makeHills, makeWater, neonSign, canvasTexture, windowsTexture, cameraPath.",
+        "Neon signs use words already in the Hong Kong street scene: 茶餐廳, 金行.",
+        "Pencil texture is canvas text of ctx.line, the quotation above. Not a new string."
+      ],
+      "screenshots": [
+        "docs/cutscenes/screenshots/envelope-en-room.png",
+        "docs/cutscenes/screenshots/envelope-en-caption.png",
+        "docs/cutscenes/screenshots/envelope-zh-caption.png"
+      ],
+      "preview": [
+        "/#cutscene=envelope:HK@1.4",
+        "/#cutscene=envelope:HK@3.4",
+        "/?l=zh#cutscene=envelope:HK@3.4",
+        "/#choice=kaitak_invite"
+      ]
+    },
+    {
+      "id": "hkgpchoice",
+      "builder": "js/scenes/places.js hkgpchoice",
+      "reuses": "harbourNight in js/scenes/places.js, the set behind milestone scene hkgp",
+      "trigger": {
+        "decisionId": "hk_gp",
+        "when": "after",
+        "condition": "moment.pendId === 'hk_gp' && resolved.picked != null && resolved.out",
+        "holdsChoice": false,
+        "wordsFrom": "resolved.choices[picked].label and resolved.out"
+      },
+      "outcomeBranches": [
+        {
+          "picked": 0,
+          "ok": true,
+          "camera": "0–4.8s low behind the car, Ferris wheel rising into frame. 4.8–7.2s pull wide over the harbour. Fireworks from 3.5s.",
+          "cues": [[0.4, "go"], [1.15, "go"], [3.6, "win"]]
+        },
+        {
+          "picked": 0,
+          "ok": false,
+          "camera": "Across the track toward the city wall. Car yaws and slides from 3.3s to 5.1s. Sparks. Crowd keeps moving.",
+          "cues": [[0.4, "go"], [4.3, "ko"]]
+        },
+        {
+          "picked": 1,
+          "ok": true,
+          "camera": "Low along the waterfront straight. Rival starts close and falls back from 2.8s to 5.4s.",
+          "cues": [[0.4, "go"], [1.15, "go"], [3.6, "go"]]
+        },
+        {
+          "picked": 1,
+          "ok": false,
+          "camera": "Same straight. Player drops back, rival pulls ahead, 2.8s to 5.4s.",
+          "cues": [[0.4, "go"], [4.3, "ko"]]
+        }
+      ],
+      "duration": 7.2,
+      "capAt": 2.4,
+      "kicker": "🇭🇰",
+      "lead": "x = -150 + t * 70",
+      "captions": {
+        "en": [
+          { "picked": 0, "ok": true, "title": "Feed off the harbour", "sub": "Every lap past the Ferris wheel, the noise from the waterfront gets louder. With the whole skyline behind you, it is the best you have ever driven." },
+          { "picked": 0, "ok": false, "title": "Feed off the harbour", "sub": "You try to win it all on the first lap and brush the wall at the Convention Centre. They keep cheering anyway, which somehow makes it worse." },
+          { "picked": 1, "ok": true, "title": "Use the long run along the waterfront", "sub": "The waterfront straight is the longest on the circuit. You sit in the tow, pull out late and dive past at the hairpin by the Convention Centre. Twice." },
+          { "picked": 1, "ok": false, "title": "Use the long run along the waterfront", "sub": "You pull out of the tow too early and run out of speed. Side by side into the hairpin, behind on the way out." }
+        ],
+        "zh": [
+          { "picked": 0, "ok": true, "title": "借助海港的氣勢", "sub": "每次經過摩天輪，海濱的歡呼聲就更響亮。整條天際線在你身後閃耀，這是你跑過最好的一場。" },
+          { "picked": 0, "ok": false, "title": "借助海港的氣勢", "sub": "你想在第一圈就定勝負，結果在會展旁擦到了牆。他們照樣繼續歡呼，這反而更難受。" },
+          { "picked": 1, "ok": true, "title": "利用海濱的長直路", "sub": "海濱直路是全場最長的一段。你躲在尾流裡，最後一刻閃出，在會展旁的髮夾彎前切入超車。兩次。" },
+          { "picked": 1, "ok": false, "title": "利用海濱的長直路", "sub": "你太早閃出尾流，速度不夠。並排進髮夾彎，出彎時落在後面。" }
+        ],
+        "ja": [
+          { "picked": 0, "ok": true, "title": "港の熱気を力に変える", "sub": "観覧車の前を通るたびに、ハーバーフロントの歓声が大きくなる。背中には一面の夜景。今までで最高の走りだ。" },
+          { "picked": 0, "ok": false, "title": "港の熱気を力に変える", "sub": "1周目で全部決めようとして、コンベンションセンターの脇でウォールをこすった。それでも歓声は止まらず、かえってつらい。" },
+          { "picked": 1, "ok": true, "title": "海沿いの長いストレートを使う", "sub": "海沿いのストレートはこのコースでいちばん長い。スリップストリームにつき、ぎりぎりで抜け出して、コンベンションセンター横のヘアピンで飛び込んでパス。それも2回。" },
+          { "picked": 1, "ok": false, "title": "海沿いの長いストレートを使う", "sub": "スリップから出るのが早すぎて、伸びが足りなかった。並んでヘアピンに入り、立ち上がりでは後ろにいた。" }
+        ],
+        "ko": [
+          { "picked": 0, "ok": true, "title": "항구의 열기를 힘으로 바꾼다", "sub": "대관람차 앞을 지날 때마다 하버프런트의 함성이 커진다. 등 뒤로 스카이라인 전체가 빛난다. 지금까지 중 최고의 주행이다." },
+          { "picked": 0, "ok": false, "title": "항구의 열기를 힘으로 바꾼다", "sub": "첫 랩에 모든 걸 끝내려다 컨벤션 센터 옆에서 벽을 긁었다. 그래도 함성은 계속된다. 그게 오히려 더 괴롭다." },
+          { "picked": 1, "ok": true, "title": "해안을 따라 뻗은 긴 직선을 이용한다", "sub": "해안 직선은 이 서킷에서 가장 길다. 슬립스트림에 붙어 있다가 늦게 빠져나와 컨벤션 센터 옆 헤어핀에서 파고들어 추월했다. 그것도 두 번." },
+          { "picked": 1, "ok": false, "title": "해안을 따라 뻗은 긴 직선을 이용한다", "sub": "슬립스트림에서 너무 일찍 빠져나와 속도가 모자랐다. 나란히 헤어핀에 들어갔고, 빠져나올 때는 뒤에 있었다." }
+        ]
+      },
+      "assets": [
+        "No new files. harbourNight uses the existing hkgp props: track, walls, boards (LIGHTS OUT, 香港大獎賽, HONG KONG, GRAND PRIX), Ferris wheel, Convention Centre, centralSkyline, Kowloon, fireworks.",
+        "Player car: playerCar(ctx). #88 livery when ctx.car88."
+      ],
+      "screenshots": [
+        "docs/cutscenes/screenshots/hkgp-en-88.png",
+        "docs/cutscenes/screenshots/hkgp-zh-88.png"
+      ],
+      "preview": [
+        "/#cutscene=hkgpchoice:HK:88@3.2",
+        "/?l=zh#cutscene=hkgpchoice:HK:88@3.2",
+        "/#cutscene=hkgpchoice:HK:88wall@4.6",
+        "/#cutscene=hkgpchoice:HK:88dive@4.0",
+        "/#cutscene=hkgpchoice:HK:behind@4.0",
+        "/#choice=hk_gp:88"
+      ]
+    }
+  ],
+  "next": [
+    {
+      "rank": 1,
+      "decisionId": "crash_moment",
+      "when": "after",
+      "suggestedId": "snap",
+      "note": "Quarter of a second. Branch on picked and ok. dnfOnly crash. Wet text starts 'On a wet kerb'. Read eventCopy before writing captions."
+    },
+    {
+      "rank": 2,
+      "decisionId": "title_decider",
+      "also": "last_lap",
+      "when": "after",
+      "note": "Two cars. Decider label changes with c.title.lead. One scene per press."
+    },
+    {
+      "rank": 3,
+      "decisionId": null,
+      "milestone": "f1seat",
+      "when": "milestone",
+      "alsoAfterChoice": ["poach picked 0", "extension picked 0"],
+      "note": "isNew('f1seat') beside the other milestones. Title is t('You are a Formula 1 driver'). Same garage for the two signing options only."
+    },
+    {
+      "rank": 4,
+      "decisionId": "retire_talk",
+      "when": "after",
+      "onlyPicked": 0,
+      "note": "Farewell announcement. Do not replace the existing retire scene."
+    },
+    {
+      "rank": 5,
+      "decisionId": "rain_call",
+      "when": "after",
+      "onlyIf": "ctx.car88",
+      "signal8": { "en": "Signal 8", "zh": "八號風球", "ja": "シグナル8", "ko": "시그널 8" },
+      "note": "No separate typhoon mode. Signal 8 is the #88 wet stat edge."
+    }
+  ]
+}
