@@ -117,7 +117,8 @@ and the sky change (my call).
 **Around the race.**
 - An announcement the first season Fuji is on the calendar: a milestone `fujigp`, "Formula 1 comes to Mt Fuji",
   about the last race of the year on the lake road, the bridge, and a snow-capped Fuji across the water, plus "And for
-  you, it is a home race." for Japanese drivers. Like `hkgp`.
+  you, it is a home race." for Japanese drivers. Like `hkgp`, but with the icon 🗻 rather than the flag:
+  `pickCutscene` finds milestones by icon, and a Japanese driver's own milestones already use 🇯🇵.
 - A race-day decision at Fuji, `fuji_gp` (phase `race`, `trackId === 'fuji'`), two choices in the style of `hk_gp`:
   one on composure (the crowd, the cold, the view) and one on racecraft (the tow down the bridge).
 - Japanese drivers get a second home race: `home: ['japan', 'fuji']` for `JP` in `js/data/nations.js`, so the home
@@ -162,15 +163,18 @@ been reached.
 - A small Formula 1 edge in the dry, the same size as the #88's (`CAR88.dry`), so the two cars are equal in the dry.
   No wet bonus: that is the #88's thing.
 - Its own feature, 明鏡止水 mode ("still water, clear mirror", the calm of the lake that mirrors Fuji) (my call):
-  every Formula 1 race decision that tests composure gets +8 points of chance (the size of the Legend malus), on
-  race weekends and at Kai Tak. The choice's ring shows the higher chance with a small 明鏡止水 tag. It adds no dice,
-  so nothing else in the career moves.
+  decisions taken in the car get calmer. Every choice that tests composure, in an event of the `race` or `kaitak`
+  phase, gets +8 points of chance (the size of the Legend malus), under the same check as the dry edge (Formula 1,
+  version 6, not a daily mode). Media, contract and life decisions are unchanged. The choice's ring shows the higher
+  chance with a small 明鏡止水 tag. It adds no dice, so nothing else in the career moves.
 - The race number 37 is offered by default (the player can change it).
 - Daily seasons and challenges never get it. Leaderboard entries made with it carry a 37 badge.
 
 **Owning both cars (my call).** A career runs one limited car or none, never two. When the browser owns at least one,
 the driver builder shows a Car choice: each owned limited car, or the team's own car. It starts on the car claimed
-most recently. The race number default follows the choice.
+most recently, so a player who owns only the #88 starts on the #88 and nothing changes unless they switch. The race
+number default follows the choice (today it is 88 whenever `store.car88()` is set). A kid's career goes through the
+same builder, so it gets the same choice.
 
 **The look, from the user's photos.** Use the photos for the look; they are AI pictures, so don't copy their mistakes.
 - White base.
