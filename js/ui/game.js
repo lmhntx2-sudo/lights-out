@@ -28,6 +28,7 @@ import { pickCutscene, snapshot } from './cutscene-pick.js';
 import { playCutscene, cutscenesOn, sceneContext, prefetchCutscenes } from './cutscene.js';
 import { sfx } from './sfx.js';
 import { openShare } from './share.js';
+import { fujiRaceClaim } from './fuji.js';
 import { raceClaim } from './hk88.js';
 import { openDayShare } from './dayshare.js';
 import { resultStrip, seasonRounds, careerChart } from './trophies.js';
@@ -202,7 +203,7 @@ const R = {
       'section',
       { class: 'f-chapter' },
       h('div', { class: 'big', 'aria-hidden': 'true' }, e.big),
-      e.car ? car({ ...e.car, helmet: app.s.driver.helmet?.c1, hk88: e.series === 'F1' && !!app.s.setup?.car88 }, { label: t('Your {year} car, number {n}', { year: e.year, n: e.car.number }) }) : null,
+      e.car ? car({ ...e.car, helmet: app.s.driver.helmet?.c1, hk88: e.series === 'F1' && !!app.s.setup?.car88, fuji: e.series === 'F1' && !!app.s.setup?.car37 }, { label: t('Your {year} car, number {n}', { year: e.year, n: e.car.number }) }) : null,
       h(
         'div',
         { class: 'txt' },
@@ -262,7 +263,7 @@ const R = {
       cls = me.pos === 1 ? 'c-win' : me.pos <= 3 ? 'c-pod' : me.pts ? 'c-pts' : 'c-nop';
       small = me.pts ? t('+{n} pts', { n: me.pts }) : t('from P{n}', { n: me.grid });
     }
-    const rc = [e.wet ? h('span', { class: 'rc wet' }, t('Wet')) : null, e.rain88 ? h('span', { class: 'rc r88' }, t('Signal 8')) : null, e.sc ? h('span', { class: 'rc sc' }, t('SC')) : null].filter(Boolean);
+    const rc = [e.wet ? h('span', { class: 'rc wet' }, (e.trackId === 'fuji' ? t('Snow') : t('Wet'))) : null, e.rain88 ? h('span', { class: 'rc r88' }, t('Signal 8')) : null, e.sc ? h('span', { class: 'rc sc' }, t('SC')) : null].filter(Boolean);
     const podium = me && !me.dnf && me.pos <= 3 && e.rows.length >= 3
       ? h(
           'div',
@@ -287,7 +288,7 @@ const R = {
     if (e.mode === 'standin') sumBits.push(t('Stand-in drive.'));
     if (e.special) sumBits.push(t('Non-championship race.'));
     if (e.champ) sumBits.push(t('Championship: P{pos}, {pts}.', { pos: e.champ.pos, pts: plural(e.champ.pts, 'point') }));
-    const sky = `${isNight(e.trackId) ? ' night' : ''}${e.wet ? ' wet' : ''}`;
+    const sky = `${isNight(e.trackId) ? ' night' : ''}${e.wet ? e.trackId === 'fuji' ? ' snow' : ' wet' : ''}`;
     const wrap = h('article', { class: `f-race${latest ? '' : ' compact'}${sky}` });
     const tw = tower(e, animate, app.settings.anim === 'fast' ? 0.5 : 1);
     const toggle = h('div', { class: 'toggle' }, h('button', { type: 'button', onClick: () => wrap.classList.toggle('show') }, t('Classification')));
@@ -301,7 +302,8 @@ const R = {
         h('span', { class: `res-pos ${cls}` }, pos, h('small', null, small)),
       ),
       h('div', { class: 'sum' }, cat(...sumBits)),
-      latest ? raceClaim(app, e) : null,
+      latest && me && e.series === 'F1' && app.s.setup?.car37 ? h('div', { class: 'fuji-race-car' }, car({ fuji: true, number: app.s.driver.number })) : null,
+      latest ? raceClaim(app, e) || fujiRaceClaim(app, e) : null,
       podium,
       toggle,
       tw,
@@ -730,6 +732,7 @@ function renderDock(app) {
         h(
           'button',
           { class: 'choice', onClick: () => fresh(app) || act(app, (st) => choose(st, i), { animate: true }) },
+          c.fujiCalm ? h('small', { class: 'rc' }, t('Still Water')) : null,
           h('span', { class: `ring ${ringClass(c.chance)}`, style: `--p:${c.chance}`, 'aria-label': c.chance >= 100 ? t('Certain') : t('{n} percent chance', { n: c.chance }) }, h('span', null, c.chance >= 100 ? t('Safe') : `${c.chance}%`)),
           h('span', { class: 'lab' }, c.label, c.stat || c.hint ? h('small', null, c.hint || t('Depends on {stat}', { stat: c.stat.toLowerCase() })) : null),
         ),

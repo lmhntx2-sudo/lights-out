@@ -20,6 +20,10 @@ export const isLegend = (s) => s?.setup?.diff === 'legend';
 export const car88On = (s, series) => series === 'F1' && contentVersion(s) >= 5 && !!s.setup?.car88 && s.setup?.mode !== 'oneseason' && !s.daily;
 
 // A Formula 1 win at the Hong Kong Grand Prix in this career (see finishRace).
+export const car37On = (s, series) => series === 'F1' && contentVersion(s) >= 6 && !!s.setup?.car37 && s.setup?.mode !== 'oneseason' && !s.daily;
+export const fujiWin = (s) => !!s?.career?.cups?.some((c) => c.s === 'F1' && c.t === 'fuji');
+export const fujiClaimable = (s) => fujiWin(s) && contentVersion(s) >= 6 && s.setup?.mode !== 'oneseason' && !s.daily;
+
 export const hkWin = (s) => !!s?.career?.cups?.some((c) => c.s === 'F1' && c.t === 'hongkong');
 
 // A Hong Kong win that can claim a #88: the race is there from version 4, and

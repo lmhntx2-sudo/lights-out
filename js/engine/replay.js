@@ -8,7 +8,7 @@
 import { newGame, prompt, advance, choose, pickOffer, retireNow } from './game.js';
 import { cleanSeed } from '../core/rng.js';
 import { NATIONS } from '../data/nations.js';
-import { STYLES, BACKGROUNDS, START_YEAR, CONTENT_VERSION, CAR88_TOTAL } from './constants.js';
+import { STYLES, BACKGROUNDS, START_YEAR, CONTENT_VERSION, CAR88_TOTAL, CAR37_TOTAL } from './constants.js';
 import { dailySetup } from './daily.js';
 import { ONE_SEASON, daySetup } from './oneseason.js';
 import { TIERS, tierFromRecord, inheritance, MAX_GEN } from './legacy.js';
@@ -38,7 +38,7 @@ export const OWNER_ID = /^[a-z0-9]{16,40}$/;
 // the fields newGame reads. Anything the title screen could not produce is refused.
 export function validateSetup(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('setup', 'The career setup is missing.');
-  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff, kaitak, car88 } = raw;
+  const { seed, first, last, nat, style, bg, helmet, number, daily, legacy, mode, day, diff, kaitak, car88, car37 } = raw;
   // Careers from before content versions have no cv: they replay on version 1.
   const cv = raw.cv ?? 1;
   if (!Number.isInteger(cv) || cv < 1 || cv > CONTENT_VERSION) fail('setup', 'The content version is not valid.');
@@ -100,6 +100,13 @@ export function validateSetup(raw) {
     if (setup.mode || setup.daily) fail('setup', 'A daily season or challenge has no #88 car.');
     if (cv < 5) fail('setup', 'The content version is too old for the #88 car.');
     setup.car88 = { serial: car88.serial, owner: car88.owner };
+  }
+  if (car37 != null) {
+    const { serial, owner } = car37;
+    if (cv < 6 || setup.mode || setup.daily || setup.car88 || !Number.isInteger(serial) || serial < 1 || serial > CAR37_TOTAL || typeof owner !== 'string' || !OWNER_ID.test(owner)) {
+      fail('setup', 'The #37 car setting is not valid.');
+    }
+    setup.car37 = { serial, owner };
   }
   // Ordinary careers have no legacy key at all, so their setups stay byte for byte as they were.
   if (legacy != null) {

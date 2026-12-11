@@ -135,7 +135,7 @@ export async function renderCard(sum) {
   g.strokeStyle = 'rgba(255,255,255,0.13)';
   g.strokeText(String(sum.number ?? ''), W - 40, 560);
   g.restore();
-  const carImg = await svgImage(carSvg({ color: livery.color, accent: livery.accent, helmet: sum.helmet?.c1 || '#fff', hk88: !!sum.car88 }));
+  const carImg = await svgImage(carSvg({ color: livery.color, accent: livery.accent, helmet: sum.helmet?.c1 || '#fff', hk88: !!sum.car88, fuji: !!sum.car37, number: sum.car37 ? 37 : '' }));
   if (carImg) g.drawImage(carImg, 40, 200, 660, 270);
   const helmImg = await svgImage(helmetSvg(sum.helmet || {}));
   if (helmImg) g.drawImage(helmImg, 64, 520, 96, 77);
@@ -149,10 +149,10 @@ export async function renderCard(sum) {
   g.fillStyle = '#b9b9c6';
   const words = summaryWords(sum);
   g.fillText(`#${sum.number ?? ''}  ${t('{bg}, {style}', { bg: words.bg, style: words.style.toLowerCase() })}`, 182, 606);
-  if (sum.car88) {
+  if (sum.car88 || sum.car37) {
     // The #88 Hong Kong Edition and its number, top right of the car.
     setFont(g, 'italic 900 34px Saira', 'expanded');
-    const label = `#88 · #${String(sum.car88).padStart(4, '0')}`;
+    const label = `#${sum.car37 ? 37 : 88} · #${String(sum.car37 || sum.car88).padStart(4, '0')}`;
     const w = g.measureText(label).width + 28;
     g.fillStyle = '#e4b64e';
     roundRect(g, 700 - w, 168, w, 50, 8);

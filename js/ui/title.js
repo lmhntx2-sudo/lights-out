@@ -16,6 +16,7 @@ import { store } from '../store.js';
 import { coffeeButton } from './donate.js';
 import { openGrid } from './grid.js';
 import { openHallOfFame, openAchievements, openSettings, openBackup, openAbout, allUnlocked, openLeaderboard, confirmDialog } from './modals.js';
+import { fujiLine } from './fuji.js';
 import { car88Line } from './hk88.js';
 import { car } from './car.js';
 import { circuit } from './circuit.js';
@@ -119,7 +120,8 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     bg: 'prodigy',
     helmet: { c1: '#F2F2F2', c2: '#E8002D', p: 'stripe' },
     // An #88 owner starts on 88; any number can still be picked.
-    number: store.car88() ? 88 : 2 + Math.floor(Math.random() * 98),
+    limitedCar: store.lastLimitedCar(),
+    number: store.lastLimitedCar() === 'car37' ? 37 : store.car88() ? 88 : 2 + Math.floor(Math.random() * 98),
     seed: cleanSeed(seed) || newSeed(),
     // 'standard' or 'legend'. It is not part of the setup unless it is Legend.
     diff: diff === 'legend' || heir?.diff === 'legend' ? 'legend' : 'standard',
@@ -183,6 +185,7 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     h('p', { class: 'tagline' }, t('A racing life, from a battered kart at eight to your final lap in Formula 1. '), h('strong', null, t('Every call on the pit wall is yours.'))),
     actions,
     dly ? null : car88Line(app, save),
+    dly ? null : fujiLine(app, save),
     h(
       'nav',
       { class: 'title-links', 'aria-label': t('More') },
@@ -222,9 +225,22 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
   const updatePreview = () => {
     preview.replaceChildren(helmet(form.helmet, { gold: app.supporter, label: t('Your helmet') }));
     drawDesigns();
-    carPreview.replaceChildren(car({ color: form.helmet.c1, accent: form.helmet.c2, number: form.number, helmet: form.helmet.c1, hk88: !dly && !!store.car88() }, { label: t('Your car, number {n}', { n: form.number }) }));
+    carPreview.replaceChildren(car({ color: form.helmet.c1, accent: form.helmet.c2, number: form.number, helmet: form.helmet.c1, hk88: !dly && form.limitedCar === 'car88', fuji: !dly && form.limitedCar === 'car37' }, { label: t('Your car, number {n}', { n: form.number }) }));
   };
 
+  const editionPicker = !dly && (store.car88() || store.car37()) ? h('select', { class: 'input', 'aria-label': t('Car') },
+    h('option', { value: '' }, t('Team car')),
+    store.car88() ? h('option', { value: 'car88' }, t('#88 Hong Kong Edition')) : null,
+    store.car37() ? h('option', { value: 'car37' }, t('#37 Fuji Edition')) : null,
+  ) : null;
+  if (editionPicker) {
+    editionPicker.value = form.limitedCar || '';
+    editionPicker.addEventListener('change', () => {
+      form.limitedCar = editionPicker.value;
+      if (form.limitedCar) numIn.value = form.number = form.limitedCar === 'car37' ? 37 : 88;
+      updatePreview();
+    });
+  }
   const numIn = h('input', { class: 'input num-input', type: 'number', min: 2, max: 99, value: form.number, 'aria-label': t('Race number, 2 to 99') });
   numIn.addEventListener('input', () => {
     const n = Math.round(Number(numIn.value));
@@ -346,8 +362,9 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     // Beating the game once opens the secret race at Kai Tak in every career after.
     const secret = kaiTakUnlocked({ ach: allUnlocked(app), lives: store.lives() });
     // The #88 Hong Kong Edition rides along in every career after the claim.
-    const car88 = store.car88();
-    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}), ...(secret ? { kaitak: true } : {}), ...(car88 ? { car88: { serial: car88.serial, owner: car88.owner } } : {}) }, { vs });
+    const edition = form.limitedCar;
+    const owned = edition === 'car37' ? store.car37() : edition === 'car88' ? store.car88() : null;
+    const go = () => app.startGame({ ...driver, helmet: { ...form.helmet }, daily: null, ...(pickedDiff === 'legend' ? { diff: 'legend' } : {}), ...(heir ? { legacy: heir.legacy } : {}), ...(secret ? { kaitak: true } : {}), ...(owned ? { [edition]: { serial: owned.serial, owner: owned.owner } } : {}) }, { vs });
     if (save && save.stage !== 'retired') confirmDialog(t('Start a new career?'), t("Starting a new career replaces {name}'s unfinished one. Continue?", { name: save.driver.name }), t('Start a new career'), go);
     else go();
   });
@@ -361,6 +378,7 @@ export function renderTitle(app, { seed, daily, form: kept, heir, vs = null, mis
     vs ? vsBanner(vs) : null,
     heir ? heirBanner(heir) : null,
     h('div', { class: 'field' }, h('span', { class: 'lbl' }, t('Name')), h('div', { class: 'row' }, first, last, dice)),
+    editionPicker ? h('label', { class: 'field' }, h('span', { class: 'lbl' }, t('Car')), editionPicker) : null,
     h('div', { class: 'field' }, h('span', { class: 'lbl' }, t('Race number')), h('p', { class: 'hint' }, t('From 2 to 99. Win the world title and you can run the #1.')), h('div', { class: 'row', style: 'align-items:center' }, numIn, numDice)),
     dly ? null : h('div', { class: 'field' }, h('span', { class: 'lbl' }, t('Nationality')), h('p', { class: 'hint' }, t('Sets your home Grand Prix and how much sponsors pay.')), natFilter, natGrid),
     dly ? null : h('div', { class: 'field' }, h('span', { class: 'lbl' }, t('Driving style')), styles),

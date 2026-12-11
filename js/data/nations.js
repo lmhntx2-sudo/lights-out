@@ -36,7 +36,7 @@ export const NATIONS = [
   { id: 'CO', name: 'Colombia', adj: 'Colombian', flag: '🇨🇴', region: 'am', names: 'latam', home: [], market: 0.9 },
   { id: 'AU', name: 'Australia', adj: 'Australian', flag: '🇦🇺', region: 'ap', names: 'en', home: ['australia'], market: 1.1 },
   { id: 'NZ', name: 'New Zealand', adj: 'Kiwi', flag: '🇳🇿', region: 'ap', names: 'en', home: [], market: 0.9 },
-  { id: 'JP', name: 'Japan', adj: 'Japanese', flag: '🇯🇵', region: 'ap', names: 'jp', home: ['japan'], market: 1.2 },
+  { id: 'JP', name: 'Japan', adj: 'Japanese', flag: '🇯🇵', region: 'ap', names: 'jp', home: ['japan', 'fuji'], market: 1.2 },
   { id: 'CN', name: 'China', adj: 'Chinese', flag: '🇨🇳', region: 'ap', names: 'zh', home: ['china'], market: 1.3 },
   { id: 'TW', name: 'Taiwan', adj: 'Taiwanese', flag: '🇹🇼', region: 'ap', names: 'zh', home: [], market: 1.0 },
   { id: 'HK', name: 'Hong Kong', adj: 'Hongkonger', flag: '🇭🇰', region: 'ap', names: 'zh', home: ['hongkong'], market: 1.05 },

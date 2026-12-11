@@ -365,6 +365,11 @@ a { color: var(--yellow); }
     repeating-linear-gradient(104deg, transparent 0 7px, rgba(170, 200, 255, .09) 7px 8px),
     linear-gradient(90deg, transparent 20%, rgba(40, 80, 140, .35));
 }
+.fuji-race-car { max-width: 12rem; margin-inline: auto; }
+.f-race.snow .hd {
+  background-image: radial-gradient(circle, #fff6 0 1px, transparent 2px), linear-gradient(#253953, #425a72);
+  background-size: 23px 29px, 100% 100%;
+}
 .f-race.night.wet .hd {
   background:
     repeating-linear-gradient(104deg, transparent 0 7px, rgba(170, 200, 255, .09) 7px 8px),

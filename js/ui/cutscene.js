@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { sfx } from './sfx.js';
 import { F1_TEAMS } from '../data/teams.js';
 import { raceNumber } from '../engine/player.js';
-import { car88On } from '../engine/helpers.js';
+import { car88On, car37On } from '../engine/helpers.js';
 import { t } from '../i18n.js';
 
 let loading = null;
@@ -36,6 +36,7 @@ export function sceneContext(s) {
     number: raceNumber(s),
     nat: s.driver.nat,
     // The #88 Hong Kong Edition stands in for the team car in Formula 1 (scenes/hk88.js playerCar).
+    car37: car37On(s, s.career?.series),
     car88: car88On(s, 'F1') && s.career?.series === 'F1',
     rivals: rivals.length ? rivals : F1_TEAMS.map((x) => ({ color: x.color, accent: x.accent || '#ffffff' })),
   };
@@ -178,6 +179,6 @@ export function previewCutscene(spec) {
   const [what, hold] = spec.split('@');
   const [scene, nat = 'GB', mod] = what.split(':');
   const teams = F1_TEAMS.map((x) => ({ color: x.color, accent: x.accent || '#ffffff' }));
-  const ctx = { car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: 44, nat, rivals: teams.slice(1), car88: mod === '88' };
+  const ctx = { car: teams[0], helmet: { c1: '#f2f2f2', c2: '#e8002d' }, number: 44, nat, rivals: teams.slice(1), car88: mod === '88', car37: mod === '37' || scene === 'car37' };
   return playCutscene({ scene, title: scene.toUpperCase(), sub: `Preview of the ${scene} scene`, kicker: '🎬' }, ctx, { hold: hold ? Number(hold) : null });
 }

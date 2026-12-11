@@ -2351,6 +2351,51 @@ ev({
 const hkOn = (s) => contentVersion(s) >= 4;
 
 ev({
+  id: 'fuji_gp',
+  phase: 'race',
+  w: 10,
+  when: (s, c) => contentVersion(s) >= 6 && c.trackId === 'fuji',
+  "title": "Lake Kawaguchi",
+  "text": "The bridge opens up ahead. The crowd is right against the barriers and Fuji fills the horizon.",
+  "choices": [
+    {
+      "label": "Keep your hands steady",
+      "stat": "composure",
+      "base": 50,
+      "ok": {
+        "text": "You hit your marks through the lakeside bends.",
+        "fx": {
+          "mod": 2.5
+        }
+      },
+      "ko": {
+        "text": "You turn in early and lose time correcting.",
+        "fx": {
+          "mod": -1.5
+        }
+      }
+    },
+    {
+      "label": "Slipstream across the bridge",
+      "stat": "racecraft",
+      "base": 50,
+      "ok": {
+        "text": "You pull out late and take the place into the next corner.",
+        "fx": {
+          "mod": 2.5
+        }
+      },
+      "ko": {
+        "text": "You pull out too soon and lose the tow.",
+        "fx": {
+          "mod": -1.5
+        }
+      }
+    }
+  ]
+});
+
+ev({
   id: 'hk_gp',
   phase: 'race',
   w: 10,

@@ -17,7 +17,7 @@
 //      of the 1,000 numbered cars with a Hong Kong win carry setup.car88, a small
 //      Formula 1 edge and 八號風球 mode in the wet (see CAR88). Anything new after
 //      it is version 6.
-export const CONTENT_VERSION = 5;
+export const CONTENT_VERSION = 6;
 
 // The #88 Hong Kong Edition (setup.car88, see car88On in helpers.js). A career
 // without it never reads these, so it plays exactly as before.
@@ -29,6 +29,7 @@ export const CONTENT_VERSION = 5;
 export const CAR88 = { dry: 1.5, wet: 4.5, crashWet: 1.2 };
 // How many numbered cars there are, ever (#1 to #1000).
 export const CAR88_TOTAL = 1000;
+export const CAR37_TOTAL = 3776;
 
 // Legend difficulty (setup.diff === 'legend'), for players who have run out of
 // records to break. A career without it never reads these, so it plays exactly

@@ -74,6 +74,7 @@ export const ZD = {
     china: { name: '中國大獎賽', short: '中國', place: '上海' },
     japan: { name: '日本大獎賽', short: '日本', place: '鈴鹿' },
     korea: { name: '韓國大獎賽', short: '韓國', place: '靈岩' },
+    fuji: { name: '富士大獎賽', short: '富士', place: '河口湖' },
     hongkong: { name: '香港大獎賽', short: '香港', place: '中環海濱' },
     bahrain: { name: '巴林大獎賽', short: '巴林', place: { hk: '沙基爾', tw: '薩基爾' } },
     saudi: {
@@ -223,6 +224,7 @@ export const ZD = {
     surpass: { name: '青出於藍', desc: '贏得比上一代更多的大獎賽。' },
     pit_crew: { name: '維修站團隊', desc: '請開發者喝杯咖啡，為開發加油。' },
     daily: { name: '每日車手', desc: '完成一次每日挑戰。' },
+    fuji_win: { name: "登頂", desc: "贏得富士大獎賽。" },
     macau_win: { name: '澳門冠軍', desc: '贏得澳門格蘭披治大賽車。' },
     history_maker: { name: '創造歷史', desc: '成為家鄉第一位贏得大獎賽的車手。' },
     kaitak_win: { name: '准許降落', desc: '贏得啟德舊跑道上的秘密夜賽。', hint: '通關遊戲：贏得 F1 世界冠軍，或者打上 F1 並把生涯走到最後。' },

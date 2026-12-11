@@ -208,6 +208,16 @@ and `npm start` each use their own store, so testing never adds to the real numb
 Set `STATS_SALT` in Netlify's environment variables to choose the hash salt; otherwise
 it uses `LEADERBOARD_SALT`, or a random salt kept in the store.
 
+## Fuji Grand Prix and #37 Fuji Edition
+
+Content version 6 adds the Fuji Grand Prix as the winter F1 finale at Lake Kawaguchi.
+Win it in a career to claim one of 3,776 numbered Fuji Editions. Pick an owned
+edition when starting a career. The #37 gives an F1 pace bonus and improves
+composure choices taken in the car.
+
+Preview the scenes locally with `#cutscene=fujigp` and `#cutscene=car37`.
+The fictional circuit is derived from OpenStreetMap contributors (ODbL).
+
 ## Cutscenes
 
 The biggest moments of a career play a short 3D scene, 7 to 9 seconds long:

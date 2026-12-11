@@ -8,7 +8,7 @@ import { getLang, statName, t as tr } from '../i18n.js';
 
 // Event words in each language but English, which lives in events.js itself.
 const EVENT_WORDS = { zh: EVENTS_ZH, ja: EVENTS_JA, ko: EVENTS_KO };
-import { val, pushFeed, isLegend } from './helpers.js';
+import { val, pushFeed, isLegend, car37On } from './helpers.js';
 import { overall } from './player.js';
 import { unlock } from './achievements.js';
 import { clamp, money, plural } from '../core/fmt.js';
@@ -26,10 +26,12 @@ function refLevel(s) {
   return SINFO[s.season?.series || s.career.series].ref;
 }
 
-export function chanceOf(s, ch) {
+const fujiCalm = (s, ch, phase) => ch.p == null && ch.stat === 'composure' && (phase === 'race' || phase === 'kaitak') && car37On(s, s.season?.series);
+
+export function chanceOf(s, ch, phase) {
   if (ch.p != null) return ch.p;
   if (!ch.stat) return 100;
-  return clamp(Math.round(ch.base + (statVal(s, ch.stat) - refLevel(s)) * 1.1) - (isLegend(s) ? LEGEND.odds : 0), 5, 95);
+  return clamp(Math.round(ch.base + (statVal(s, ch.stat) - refLevel(s)) * 1.1) - (isLegend(s) ? LEGEND.odds : 0) + (fujiCalm(s, ch, phase) ? 8 : 0), 5, 95);
 }
 
 export function choicesOf(ev, s, c) {
@@ -119,7 +121,8 @@ function render(ev, s, c, k) {
   const choices = choicesOf(ev, s, c).map((ch, i) => ({
     label: word(i, 'label', ch),
     hint: word(i, 'hint', ch) || null,
-    chance: chanceOf(s, ch),
+    chance: chanceOf(s, ch, ev.phase),
+    ...(fujiCalm(s, ch, ev.phase) ? { fujiCalm: true } : {}),
     stat: ch.stat ? statName(ch.stat) : null,
     risky: !!ch.risky,
   }));
@@ -163,7 +166,7 @@ export function resolve(s, r, i) {
   const choices = choicesOf(ev, s, p.c);
   const ch = choices[i] || choices[choices.length - 1];
   const entry = s.feed.find((e) => e.n === p.n);
-  const chance = entry?.choices[i]?.chance ?? chanceOf(s, ch);
+  const chance = entry?.choices[i]?.chance ?? chanceOf(s, ch, ev.phase);
   const ok = chance >= 100 || r.next() * 100 < chance;
   const branch = ok ? ch.ok : ch.ko || ch.ok;
   const key = ok || !ch.ko ? 'ok' : 'ko';

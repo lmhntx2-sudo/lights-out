@@ -107,7 +107,7 @@ export async function runClaim(app, src, btn) {
     gone(btn);
     // On the title screen, draw it again: your number, the new count, race number 88.
     const onTitle = !app.s && app.title;
-    const after = onTitle ? () => app.showTitle({ ...app.title.opts, form: { ...app.title.form, number: 88 } }) : null;
+    const after = onTitle ? () => app.showTitle({ ...app.title.opts, form: { ...app.title.form, limitedCar: 'car88', number: 88 } }) : null;
     // The 3D reveal first, when cutscenes are on; then the number and what it does.
     if (cutscenesOn(app)) await playCutscene({ scene: 'hk88', title: t('The #88 is yours'), sub: `${serialText(res.serial)} / ${TOTAL}`, kicker: '88' }, {});
     reveal(app, res.serial, after);

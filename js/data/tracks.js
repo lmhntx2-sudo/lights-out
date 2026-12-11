@@ -41,6 +41,8 @@ export const TRACKS = Object.fromEntries(
     // Imaginary: a 4.2 km night street race on the Central harbourfront, the layout
     // fans picked in a vote in November 2026. 74 laps make the usual 305 km.
     T('hongkong', 'Hong Kong Grand Prix', 'Hong Kong', 'Central Harbourfront', 'HK', 74, 0.35, 0.3, 0.7, 'street'),
+    // The fan-voted Lake Kawaguchi winter finale.
+    T('fuji', 'Fuji Grand Prix', 'Fuji', 'Lake Kawaguchi', 'JP', 80, 0.4, 0.15, 0.5, 'street'),
     // Special events: on no calendar, raced by invitation, worth no points.
     { ...T('macau', 'Macau Grand Prix', 'Macau', 'Guia Circuit', 'MO', 15, 0.3, 0.12, 0.7, 'street'), special: true },
     // Secret: a 6.7 km night race on the old Kai Tak airport runway, option C in the

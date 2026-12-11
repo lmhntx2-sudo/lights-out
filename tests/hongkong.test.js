@@ -11,7 +11,7 @@ import { setLang } from '../js/i18n.js';
 afterEach(() => setLang('en'));
 
 const setup = (seed, nat, extra = {}) => ({
-  seed, first: 'Test', last: 'Driver', nat, style: 'fighter', bg: 'royalty', helmet: { c1: '#F2F2F2', c2: '#E8002D' }, number: 44, ...extra,
+  seed, first: 'Test', last: 'Driver', nat, style: 'fighter', bg: 'royalty', helmet: { c1: '#F2F2F2', c2: '#E8002D' }, number: 44, cv: 5, ...extra,
 });
 
 function bestOffer(s, offers) {

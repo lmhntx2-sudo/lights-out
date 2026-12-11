@@ -350,6 +350,7 @@ function boardTable(entries, mine, daily) {
               { class: 'lb-sub' },
               daily ? h('span', { class: `lb-goal${e.daily?.done ? ' ok' : ''}` }, e.daily?.done ? t('Goal met') : t('Goal missed')) : null,
               e.diff === 'legend' ? h('span', { class: 'lb-goal legend' }, t('Legend')) : null,
+              e.car37 ? h('span', { class: 'lb-goal car88', title: t('#37 Fuji Edition') }, `#37 · #${String(e.car37).padStart(4, '0')}`) : null,
               e.car88 ? h('span', { class: 'lb-goal car88', title: t('#88 Hong Kong Edition') }, `#88 · #${String(e.car88).padStart(4, '0')}`) : null,
               [e.flag, [e.driver, summaryWords(e).tier, record].filter(Boolean).join(' · ')].filter(Boolean).join(' '),
             ),

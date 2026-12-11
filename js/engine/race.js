@@ -1,5 +1,5 @@
 import { SINFO, POINTS, LEGEND, CAR88 } from './constants.js';
-import { isLegend, car88On } from './helpers.js';
+import { isLegend, car88On, car37On } from './helpers.js';
 import { teamsOf } from './world.js';
 import { playerRatings } from './player.js';
 
@@ -12,6 +12,7 @@ export function prepareRace(s, r, track, series, swap = {}) {
   const sc = r.next() < track.sc;
   // The #88 Hong Kong Edition: no dice of its own, so every other number stays as it was.
   const car88 = car88On(s, series);
+  const car37 = car37On(s, series);
   const entries = [];
   for (const t of teamsOf(s, series)) {
     for (const seat of t.seats) {
@@ -26,8 +27,8 @@ export function prepareRace(s, r, track, series, swap = {}) {
           q -= LEGEND.pace;
           rr -= LEGEND.pace;
         }
-        if (car88) {
-          const b = CAR88.dry + (wet ? CAR88.wet : 0);
+        if (car88 || car37) {
+          const b = CAR88.dry + (car88 && wet ? CAR88.wet : 0);
           q += b;
           rr += b;
         }

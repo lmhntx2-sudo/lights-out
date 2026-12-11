@@ -61,8 +61,11 @@ export const fetchBoard = (board, date) => call(`${API}?board=${board}${date ? `
 // claiming one with a career that won the Hong Kong Grand Prix in Formula 1.
 export const fetchCar88 = () => call(`${API}?board=car88`);
 
-export function claimCar88(s, owner) {
-  return call(`${API}?claim88`, {
+export const claimCar88 = (s, owner) => claimLimitedCar(s, owner, 'car88');
+
+export function claimLimitedCar(s, owner, edition) {
+  const query = edition === 'car88' ? 'claim88' : 'claim=car37';
+  return call(`${API}?${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ setup: s.setup, actions: s.log, owner }),

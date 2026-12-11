@@ -1,3 +1,5 @@
+import { GLYPHS as FUJI_GLYPHS } from '../data/fuji-glyphs.js';
+import { fujiLivery } from './fuji-livery.js';
 // The #88 Hong Kong Edition: the limited car for the first 1,000 Hong Kong Grand
 // Prix winners, in the livery of the picture the player chose (candy red and gold,
 // a bauhinia of our own, 香港 in brush strokes, the skyline in gold line art, 88).
@@ -6,7 +8,7 @@
 // Car axes: +x forward (nose), +y up, +z the car's right side. Wheels stand on y = 0. About 6.2 m long.
 import * as THREE from '../vendor/three.module.min.js';
 import { GLYPHS } from '../data/hk88-glyphs.js';
-import { makeCar, sky, lights, makeSkyline, makeHills, makeWater, mirror, neonSign, cameraPath, halo, dot } from './kit.js';
+import { makeCar, sky, lights, makeSkyline, makeHills, makeWater, mirror, neonSign, cameraPath, halo, dot, canvasTexture } from './kit.js';
 
 export const X0 = -3.0;
 export const X1 = 3.25;
@@ -739,14 +741,14 @@ function nightEnv() {
   return envTex;
 }
 
-export function makeHK88Car({ quality = 1 } = {}) {
+export function makeHK88Car({ quality = 1, fuji = false } = {}) {
   const g = new THREE.Group();
   // Below quality 0.8 (the player's car in the race cutscenes, small on screen) the
   // car is light enough for phones: the colour livery at half size, drawn once, and
   // plain materials without clear coat, metal flakes, water beads or rainbow chrome,
   // which are what make the first frame slow (the shaders) on a phone.
   const light = quality < 0.8;
-  const liv = light ? lightLivery() : makeLivery();
+  const liv = fuji ? fujiLivery() : light ? lightLivery() : makeLivery();
   const flk = light ? null : flakes();
   flk?.repeat.set(140, 30);
   const drops = light ? null : droplets();
@@ -763,8 +765,8 @@ export function makeHK88Car({ quality = 1 } = {}) {
     }));
   const mSide = paint(liv.side, liv.sideMR);
   const mTop = paint(liv.top, liv.topMR);
-  const mRed = mat({ color: '#a50f1c', metalness: 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: flk, normalScale: new THREE.Vector2(0.18, 0.18) });
-  const mMaroon = mat({ color: '#4c0a1e', metalness: 0.6, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: flk, normalScale: new THREE.Vector2(0.15, 0.15) });
+  const mRed = mat({ color: fuji ? '#f7e8ed' : '#a50f1c', metalness: 0.5, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: flk, normalScale: new THREE.Vector2(0.18, 0.18) });
+  const mMaroon = mat({ color: fuji ? '#18294f' : '#4c0a1e', metalness: 0.6, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: flk, normalScale: new THREE.Vector2(0.15, 0.15) });
   // A soft clear coat on the carbon: a mirror-sharp one picks up the night
   // reflections as blocks on the flat wings in a close-up.
   const mCarbon = mat({ map: carbonTexture(), metalness: 0.3, roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.7 });
@@ -772,7 +774,7 @@ export function makeHK88Car({ quality = 1 } = {}) {
   const mFloor = mat({ color: '#08090b', metalness: 0, roughness: 1, specularIntensity: 0, envMapIntensity: 0 });
   const mGoldMetal = new THREE.MeshStandardMaterial({ color: '#d9a64a', metalness: 1, roughness: 0.22 });
   const mWhite = mat({ color: '#efece4', metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const mGoldPaint = mat({ color: '#e4b64e', metalness: 0.7, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const mGoldPaint = mat({ color: fuji ? '#e67595' : '#e4b64e', metalness: 0.7, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05 });
   const mRim = new THREE.MeshStandardMaterial({ color: '#141417', metalness: 0.6, roughness: 0.38 });
   const mChrome = mat({ color: '#d8dde6', metalness: 1, roughness: 0.06, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 600] });
   const mRain = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
@@ -954,7 +956,7 @@ export function makeHK88Car({ quality = 1 } = {}) {
   {
     const span = 1.04;
     const tips = (z) => -0.06 * (Math.abs(z) / (span / 2)) ** 4;
-    const main = new THREE.Mesh(wingGeo(0.38, 0.1, -0.08, span, tips), mMaroon);
+    const main = new THREE.Mesh(wingGeo(0.38, 0.1, -0.08, span, tips), fuji ? mGoldPaint : mMaroon);
     main.position.set(-2.34, 0.86, 0);
     main.rotation.z = (-8 * Math.PI) / 180;
     g.add(main);
@@ -962,10 +964,26 @@ export function makeHK88Car({ quality = 1 } = {}) {
     flap.position.set(-2.67, 0.94, 0);
     flap.rotation.z = (-34 * Math.PI) / 180;
     g.add(flap);
+    const word = fuji ? canvasTexture(256, 128, (ctx) => {
+      ctx.fillStyle = '#ffffff';
+      for (const [i, path] of Object.values(FUJI_GLYPHS).entries()) {
+        ctx.save();
+        ctx.translate(32 + 98 * i, 10);
+        ctx.scale(0.1, 0.1);
+        ctx.fill(new Path2D(path));
+        ctx.restore();
+      }
+    }) : null;
     for (const side of [1, -1]) {
       const ep = new THREE.Mesh(plate([[-2.32, 0.62], [-2.32, 0.84], [-2.38, 0.93], [-2.5, 0.99], [-2.7, 1.02], [-2.86, 1.0], [-2.95, 0.93], [-2.96, 0.75], [-2.9, 0.62]], 0.012), mMaroon);
       ep.position.z = side * 0.525;
       g.add(ep);
+      if (word) {
+        const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.27), new THREE.MeshBasicMaterial({ map: word, transparent: true, depthWrite: false }));
+        decal.position.set(-2.65, 0.83, side * 0.535);
+        if (side < 0) decal.rotation.y = Math.PI;
+        g.add(decal);
+      }
       const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.36, 0.014), mRain);
       led.position.set(-2.985, 0.68, side * 0.525);
       g.add(led);
@@ -999,9 +1017,9 @@ export function makeHK88Car({ quality = 1 } = {}) {
 
   // Wheels: tyres with a wet tread and white stripes, black rims, a carbon deflector over each front tyre.
   const tread = tyreTextures();
-  const wallTex = sidewallTexture('LIGHTS OUT', 'HONG KONG 88');
+  const wallTex = fuji ? null : sidewallTexture('LIGHTS OUT', 'HONG KONG 88');
   const mTyre = mat({ map: tread, roughness: 0.55, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.3 });
-  const mWall = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, alphaTest: 0.25, color: '#d8d8d6' });
+  const mWall = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, alphaTest: 0.25, color: fuji ? '#df4d68' : '#d8d8d6' });
   const wheels = [];
   for (const [x, w, front] of [[1.8, 0.3, true], [-1.8, 0.4, false]]) {
     for (const side of [1, -1]) {
@@ -1013,7 +1031,7 @@ export function makeHK88Car({ quality = 1 } = {}) {
       const tyre = new THREE.Mesh(lathe, mTyre);
       tyre.castShadow = true;
       wg.add(tyre);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.255, R * 0.985, 72), mWall);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(fuji ? 0.278 : 0.255, fuji ? 0.291 : R * 0.985, 72), mWall);
       ring.position.z = w / 2 + 0.004;
       wg.add(ring);
       const ring2 = ring.clone();
@@ -1076,13 +1094,13 @@ export function makeHK88Car({ quality = 1 } = {}) {
 // ------------------------------------------------------------------ in the cutscenes
 
 // Which car a scene gives the player: the #88 when the career runs it, the team's otherwise.
-export const carKind = (ctx) => (ctx?.car88 ? 'hk88' : 'team');
+export const carKind = (ctx) => (ctx?.car37 ? 'car37' : ctx?.car88 ? 'hk88' : 'team');
 
 // The player's car for any scene, the same size as makeCar's (about 5 units, nose to +x).
 const SCALE = 0.8;
 export function playerCar(ctx) {
   if (carKind(ctx) === 'team') return makeCar({ ...ctx.car, helmet: ctx.helmet });
-  const inner = makeHK88Car({ quality: 0.7 });
+  const inner = makeHK88Car({ quality: 0.7, fuji: !!ctx.car37 });
   inner.scale.setScalar(SCALE);
   const g = new THREE.Group();
   g.add(inner);

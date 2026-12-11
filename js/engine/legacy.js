@@ -265,6 +265,7 @@ export function buildSummary(s, how) {
     ...(day ? { day } : {}),
     ...(isLegend(s) ? { diff: 'legend' } : {}),
     // The #88 Hong Kong Edition's number, for the share picture.
+    ...(s.setup?.car37 ? { car37: s.setup.car37.serial } : {}),
     ...(s.setup?.car88 ? { car88: s.setup.car88.serial } : {}),
     tier: loc('tier', tierOf(s, how), null, TIERS[tierOf(s, how)]),
     tierKey: tierOf(s, how),

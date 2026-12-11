@@ -329,6 +329,8 @@ function startSeason(s, r) {
   if (korea) cal.splice(cal.indexOf('japan') + 1, 0, 'korea');
   const hongKong = series === 'F1' && hongKongOn(s);
   if (hongKong) cal.splice(cal.indexOf('singapore') + 1, 0, 'hongkong');
+  const fuji = series === 'F1' && contentVersion(s) >= 6 && !isOneSeason(s) && !s.daily;
+  if (fuji) cal.push('fuji');
   s.season = { year: s.year, series, cal, round: 0, stand: {}, tstand: {}, race: null, role: c.role, decider: false };
   for (const { id } of seatsOf(s, series)) s.season.stand[id] = newStand();
   for (const tm of teamsOf(s, series)) s.season.tstand[tm.id] = 0;
@@ -354,6 +356,8 @@ function startSeason(s, r) {
   });
   if (korea) mile(s, 'koreagp', flagOf('KR'), tr('The Korean Grand Prix is back'), tr('Formula 1 last raced in Korea in 2013, and the circuit at Yeongam has been quiet ever since. Then a Korean driver started a Grand Prix. This year the Korean Grand Prix is back on the calendar, the week after Suzuka, and every ticket sold out in nine minutes.'), 'purple');
   if (hongKong) mile(s, 'hkgp', flagOf('HK'), tr('Formula 1 comes to Hong Kong'), cat(tr('Your first Formula 1 calendar has the race Hong Kong waited decades for: a night race on the Central harbourfront, the week after Singapore, on the layout the fans voted for. Past the Ferris wheel, round the Convention Centre and back through Admiralty. The tickets sold out before the first Star Ferry of the morning reached Kowloon.'), s.driver.nat === 'HK' && tr('And for you, it is a home race.')), 'purple');
+
+  if (fuji) mile(s, 'fujigp', '🗻', tr('Formula 1 comes to Mt Fuji'), cat(tr('The final round takes you to Lake Kawaguchi. Cross the bridge with snow-capped Fuji ahead and a championship still to settle.'), s.driver.nat === 'JP' && tr('And for you, it is a home race.')), 'purple');
 
   const ctx = contextBase(s, r);
   s.stage = 'race';
@@ -469,6 +473,7 @@ function pickRaceEvent(s, r, c) {
     s.season.decider = true;
     return EVENTS.title_decider;
   }
+  if (c.trackId === 'fuji' && !c.pdnf) return EVENTS.fuji_gp;
   if (c.pdnf) return r.next() < 0.6 ? pickEvent(s, r, 'race', c) : null;
   if (r.next() >= (c.f1 ? 0.42 : 0.32)) return null;
   return pickEvent(s, r, 'race', c);
@@ -477,6 +482,10 @@ function pickRaceEvent(s, r, c) {
 function runRound(s, r) {
   const se = s.season;
   const track = TRACKS[se.cal[se.round]];
+  if (track.id === 'fuji' && !s.flags.fujiArrival) {
+    s.flags.fujiArrival = true;
+    mile(s, 'fujiarrival', '🗻', tr('Fuji Grand Prix'), tr('Lake Kawaguchi'), 'purple');
+  }
   const swap = {};
   let mode = 'race';
   let victim = null;

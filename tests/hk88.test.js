@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, prompt, advance, choose, pickOffer, autoPick } from '../js/engine/game.js';
 import { replayCareer, validateSetup } from '../js/engine/replay.js';
-import { car88On, hkWin, claimable } from '../js/engine/helpers.js';
+import { car88On, hkWin, claimable, fujiWin } from '../js/engine/helpers.js';
 import { CAR88_TOTAL } from '../js/engine/constants.js';
+import { chanceOf } from '../js/engine/story.js';
 import { prepareRace, classify } from '../js/engine/race.js';
 import { Rng, hashSeed } from '../js/core/rng.js';
 import { TRACKS } from '../js/data/tracks.js';
@@ -527,4 +528,55 @@ test('the top-down car can wear the #88 livery', async () => {
   assert.match(svg, /class="hk88"/);
   assert.match(svg, /#e4b64e/i, 'gold');
   assert.doesNotMatch(carSvg({ number: 88 }), /class="hk88"/);
+});
+
+test('Fuji is the final round in version 6 F1 careers and gives Japanese drivers a home race', () => {
+  const s = play(newGame(setup('hk88-win-0', 'JP', { cv: 6 })), { until: x => x.season?.series === 'F1' });
+  assert.equal(s.season.series, 'F1');
+  assert.equal(s.season.cal.at(-1), 'fuji');
+  assert.equal(s.season.cal.filter(id => id === 'fuji').length, 1);
+  assert.ok(s.career.firsts.fujigp);
+  const old = play(newGame(setup('hk88-win-0', 'JP', { cv: 5 })), { until: x => x.season?.series === 'F1' });
+  assert.equal(old.season.cal.at(-1), 'abudhabi');
+});
+
+test('Fuji claims replay an actual win and allocate within the Fuji edition only', async () => {
+  let winner;
+  for (let i = 0; i < 40 && !winner; i++) {
+    const career = play(newGame(setup('fuji-win-' + i, 'JP', { cv: 6 })), { until: fujiWin });
+    if (fujiWin(career)) winner = career;
+  }
+  assert.ok(winner, 'a reproducible Fuji win');
+  const db = memoryStore();
+  const call = (career, owner) => handleLeaderboard(new Request('https://x.test/api/leaderboard?claim=car37', {
+    method: 'POST', body: JSON.stringify({ setup: career.setup, actions: career.log, owner }),
+  }), ctx(db));
+  const before = await call(newGame(setup('before-fuji', 'JP', { cv: 6 })), OWNER);
+  assert.equal(before.status, 422);
+  const claimed = await call(winner, OWNER);
+  assert.equal(claimed.status, 201);
+  assert.deepEqual(await claimed.json(), { serial: 1, total: 3776, issued: 1, left: 3775 });
+  const retry = await call(winner, OWNER);
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).serial, 1);
+  assert.equal((await call(winner, OWNER_B)).status, 409);
+  assert.equal(await db.get(KEYS.car88), null);
+  const board = await handleLeaderboard(new Request('https://x.test/api/leaderboard?board=car37'), ctx(db));
+  assert.deepEqual(await board.json(), { board: 'car37', total: 3776, issued: 1, left: 3775 });
+});
+
+test('the #37 applies eight points of composure chance only in the F1 race seat', () => {
+  const config = setup('fuji-calm', 'JP', { cv: 6, car37: CAR });
+  assert.deepEqual(validateSetup(config).car37, CAR);
+  assert.throws(() => validateSetup({ ...config, cv: 5 }), /#37 car setting/);
+  assert.throws(() => validateSetup({ ...config, car88: CAR }), /#37 car setting/);
+  const s = newGame(config);
+  s.stage = 'race';
+  s.season = { series: 'F1' };
+  s.driver.stats.composure = 75;
+  const ch = { stat: 'composure', base: 50 };
+  assert.equal(chanceOf(s, ch, 'race'), chanceOf(s, ch, 'between') + 8);
+  assert.equal(chanceOf(s, ch, 'race'), chanceOf(s, ch, 'kaitak'));
+  s.season.series = 'F2';
+  assert.equal(chanceOf(s, ch, 'race'), chanceOf(s, ch, 'between'));
 });

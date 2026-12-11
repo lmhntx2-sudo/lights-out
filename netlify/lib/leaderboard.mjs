@@ -21,7 +21,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { replayCareer, replayUntil, ReplayError, MAX_ACTIONS, OWNER_ID } from '../../js/engine/replay.js';
 import { claimable, hkWin } from '../../js/engine/helpers.js';
-import { CAR88_TOTAL } from '../../js/engine/constants.js';
+import { fujiWin, fujiClaimable } from '../../js/engine/helpers.js';
+import { CAR88_TOTAL, CAR37_TOTAL } from '../../js/engine/constants.js';
 import { checkDisplayName } from '../../js/core/displayname.js';
 import { dailySetup } from '../../js/engine/daily.js';
 import { isBlocked } from './blocklist.mjs';
@@ -49,9 +50,10 @@ export const KEYS = {
   rate: (hash) => `rate/${hash}`,
   salt: 'config/salt',
   car88: 'car88/claims',
+  car37: 'car37/claims',
 };
 
-export const TAGS = { car88: 'lb-car88', all: 'lb-all', daily: (date) => `lb-daily-${date}`, day: (date) => `lb-day-${date}`, month: (month) => `lb-month-${month}`, legend: 'lb-legend' };
+export const TAGS = { car37: 'lb-car37', car88: 'lb-car88', all: 'lb-all', daily: (date) => `lb-daily-${date}`, day: (date) => `lb-day-${date}`, month: (month) => `lb-month-${month}`, legend: 'lb-legend' };
 
 const byScore = (a, b) => b.score - a.score || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
 const byDaily = (a, b) => Number(!!b.daily?.done) - Number(!!a.daily?.done) || byScore(a, b);
@@ -214,6 +216,13 @@ async function submit(req, { store, ip, now, envSalt, purge }) {
     throw new HttpError(422, msg, { code: e.code });
   }
   // A career run with the #88 must use a car this owner really claimed.
+  const car37 = s.setup.car37;
+  if (car37) {
+    const cur = await store.get(KEYS.car37, { type: 'json' });
+    if (!cur?.claims?.some((c) => c.n === car37.serial && c.owner === car37.owner)) {
+      throw new HttpError(422, 'This career runs a #37 that was never claimed.', { code: 'car37' });
+    }
+  }
   const car88 = s.setup.car88 || null;
   if (car88) {
     const cur = await store.get(KEYS.car88, { type: 'json' });
@@ -235,7 +244,7 @@ async function submit(req, { store, ip, now, envSalt, purge }) {
   const at = new Date(now).toISOString();
   let record = {
     id,
-    entry: publicEntry(id, displayName, sum, at, car88),
+    entry: { ...publicEntry(id, displayName, sum, at, car88), ...(car37 ? { car37: car37.serial } : {}) },
     displayName,
     ipHash,
     at,
@@ -305,12 +314,13 @@ async function getBoard(req, { store, now }) {
     key = KEYS.day(date);
     tag = TAGS.day(date);
     extra = { date };
-  } else if (board === 'car88') {
+  } else if (board === 'car88' || board === 'car37') {
     // The #88 Hong Kong Edition: how many of the 1,000 numbered cars are taken.
     // Only the count goes out; who holds them stays private.
-    const cur = await store.get(KEYS.car88, { type: 'json' });
+    const cur = await store.get(KEYS[board], { type: 'json' });
     const issued = cur?.claims?.length || 0;
-    return json({ board, total: CAR88_TOTAL, issued, left: Math.max(0, CAR88_TOTAL - issued) }, 200, cdn(TAGS.car88));
+    const total = board === 'car37' ? CAR37_TOTAL : CAR88_TOTAL;
+    return json({ board, total, issued, left: Math.max(0, total - issued) }, 200, cdn(TAGS[board]));
   } else {
     throw new HttpError(400, 'Unknown leaderboard.');
   }
@@ -340,7 +350,11 @@ function careerKey(setup, log) {
 // Claim a #88: the career so far is replayed here with the game's own engine and
 // has to hold a Formula 1 win at the Hong Kong Grand Prix. Numbers go out in
 // order, one per browser (owner) and one per career, and never twice.
-async function claim88(req, { store, ip, now, envSalt, purge }) {
+async function claimLimited(req, { store, ip, now, envSalt, purge }, edition) {
+  const fuji = edition === 'car37';
+  const total = fuji ? CAR37_TOTAL : CAR88_TOTAL;
+  const track = fuji ? 'Fuji' : 'Hong Kong';
+  const number = fuji ? 37 : 88;
   const body = await readBody(req);
   if (!body || typeof body !== 'object' || typeof body.owner !== 'string' || !OWNER_ID.test(body.owner)) {
     throw new HttpError(400, 'The claim could not be read.');
@@ -351,22 +365,22 @@ async function claim88(req, { store, ip, now, envSalt, purge }) {
   let s;
   let used;
   try {
-    ({ s, used } = replayUntil(body.setup, body.actions, hkWin, { maxActions: LIMITS.actions }));
+    ({ s, used } = replayUntil(body.setup, body.actions, fuji ? fujiWin : hkWin, { maxActions: LIMITS.actions }));
   } catch (e) {
     if (!(e instanceof ReplayError)) throw e;
     throw new HttpError(422, `This career could not be verified. ${e.message}`, { code: e.code });
   }
-  if (!claimable(s)) throw new HttpError(422, 'This career has no Formula 1 win at the Hong Kong Grand Prix.', { code: 'nohk' });
+  if (!(fuji ? fujiClaimable(s) : claimable(s))) throw new HttpError(422, `This career has no Formula 1 win at the ${track} Grand Prix.`, { code: fuji ? 'nofuji' : 'nohk' });
   const career = careerKey(s.setup, body.actions.slice(0, used));
   let out = null;
-  await update(store, KEYS.car88, (cur) => {
+  await update(store, KEYS[edition], (cur) => {
     const claims = cur?.claims || [];
     const mine = claims.find((c) => c.owner === body.owner);
     const taken = claims.find((c) => c.career === career);
     const today = claims.filter((c) => c.ip === ipHash && now - Date.parse(c.at) < LIMITS.day.ms);
     if (mine) out = { serial: mine.n, issued: claims.length };
     else if (taken) out = { taken: taken.n };
-    else if (claims.length >= CAR88_TOTAL) out = { soldOut: true };
+    else if (claims.length >= total) out = { soldOut: true };
     else if (today.length >= LIMITS.claimsPerDay) out = { capped: Date.parse(today[0].at) + LIMITS.day.ms - now };
     else {
       out = { serial: claims.length + 1, issued: claims.length + 1, fresh: true };
@@ -374,14 +388,14 @@ async function claim88(req, { store, ip, now, envSalt, purge }) {
     }
     return undefined;
   });
-  if (out.taken) return json({ error: `This Hong Kong win already claimed #${out.taken} for another browser.`, code: 'taken', serial: out.taken }, 409);
+  if (out.taken) return json({ error: `This ${track} win already claimed #${out.taken} for another browser.`, code: 'taken', serial: out.taken }, 409);
   if (out.capped) {
     const secs = Math.max(1, Math.ceil(out.capped / 1000));
-    throw new HttpError(429, 'Too many #88 claims from your connection today. Try again tomorrow.', { code: 'claims', headers: { 'Retry-After': String(secs) } });
+    throw new HttpError(429, `Too many #${number} claims from your connection today. Try again tomorrow.`, { code: 'claims', headers: { 'Retry-After': String(secs) } });
   }
-  if (out.soldOut) return json({ soldOut: true, total: CAR88_TOTAL, issued: CAR88_TOTAL, left: 0 });
-  if (out.fresh) await purge?.([TAGS.car88]);
-  return json({ serial: out.serial, total: CAR88_TOTAL, issued: out.issued, left: Math.max(0, CAR88_TOTAL - out.issued) }, out.fresh ? 201 : 200);
+  if (out.soldOut) return json({ soldOut: true, total, issued: total, left: 0 });
+  if (out.fresh) await purge?.([TAGS[edition]]);
+  return json({ serial: out.serial, total, issued: out.issued, left: Math.max(0, total - out.issued) }, out.fresh ? 201 : 200);
 }
 
 // GET  ?board=all | ?board=legend | ?board=month[&month=YYYY-MM] | ?board=day&date=YYYY-MM-DD   ->  { entries }
@@ -392,7 +406,11 @@ export async function handleLeaderboard(req, { store, ip, now = Date.now(), salt
   try {
     const q = new URL(req.url).searchParams;
     if (req.method === 'GET') return await getBoard(req, { store, now });
-    if (req.method === 'POST') return q.has('claim88') ? await claim88(req, { store, ip, now, envSalt: salt, purge }) : await submit(req, { store, ip, now, envSalt: salt, purge });
+    if (req.method === 'POST') {
+      const edition = q.has('claim88') ? 'car88' : q.get('claim') === 'car37' ? 'car37' : null;
+      const ctx = { store, ip, now, envSalt: salt, purge };
+      return edition ? await claimLimited(req, ctx, edition) : await submit(req, ctx);
+    }
     return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET, POST' });
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message, ...(e.extra.code ? { code: e.extra.code } : {}) }, e.status, e.extra.headers || {});

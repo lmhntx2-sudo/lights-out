@@ -68,6 +68,7 @@ export const ACHIEVEMENTS = [
   A('surpass', '📈', 'Out of the shadow', 'Win more Grands Prix than your parent did.', 'race', (s) => !!legacyOf(s) && f1(s).wins > legacyOf(s).wins),
   A('pit_crew', '☕', 'Pit crew', 'Fuel the developer with a coffee.', 'manual'),
   A('daily', '📅', 'Daily driver', 'Complete a daily challenge.', 'manual'),
+  A('fuji_win', '🗻', 'Summit', 'Win the Fuji Grand Prix.', 'race', (s, x) => x.trackId === 'fuji' && won(x)),
   A('macau_win', '🏮', 'Macau winner', 'Win the Macau Grand Prix.', 'manual'),
   A('history_maker', '🌏', 'History maker', 'Win the first Grand Prix ever won by a driver from your country.', 'manual'),
   // A secret until it is won: the list shows only the hint (see achWords).

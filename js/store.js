@@ -2,8 +2,8 @@
 // blocked storage must never break the game, they just stop remembering.
 import { GAME } from './config.js';
 import { detectLang } from './i18n.js';
-import { CAR88_TOTAL } from './engine/constants.js';
-import { claimable } from './engine/helpers.js';
+import { CAR88_TOTAL, CAR37_TOTAL } from './engine/constants.js';
+import { claimable, fujiClaimable } from './engine/helpers.js';
 
 const P = GAME.storagePrefix;
 
@@ -44,7 +44,7 @@ const browserLang = () => {
 // A random id for this browser's #88 claim: 24 letters and digits.
 // A #88 as a backup file may carry it: a serial from 1 to 1,000 and an owner id.
 const OWNER = /^[a-z0-9]{16,40}$/;
-const isCar88 = (v) => !!v && Number.isInteger(v.serial) && v.serial >= 1 && v.serial <= CAR88_TOTAL && typeof v.owner === 'string' && OWNER.test(v.owner);
+const isLimitedCar = (v, total = CAR88_TOTAL) => !!v && Number.isInteger(v.serial) && v.serial >= 1 && v.serial <= total && typeof v.owner === 'string' && OWNER.test(v.owner);
 
 function randomId() {
   const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -104,14 +104,24 @@ export const store = {
     return fresh;
   },
   car88: () => get('car88', null),
-  setCar88: (v) => set('car88', v),
+  setCar88: (v) => { set('car88', v); set('lastLimitedCar', 'car88'); },
+  car37: () => get('car37', null),
+  setCar37: (v) => { set('car37', v); set('lastLimitedCar', 'car37'); },
+  lastLimitedCar: () => get('lastLimitedCar', get('car88', null) ? 'car88' : get('car37', null) ? 'car37' : ''),
+  pendingFujiClaim: () => get('claim37', null),
+  setPendingFujiClaim: (v) => (v ? set('claim37', v) : del('claim37')),
   pendingClaim: () => get('claim88', null),
   setPendingClaim: (v) => (v ? set('claim88', v) : del('claim88')),
   // A Hong Kong win nobody has claimed in this browser, kept as a claim to finish
   // later when its career is about to be replaced (a new career, a kid's, a backup).
   keepClaim(save) {
-    if (!save || get('car88', null) || get('claim88', null) || !claimable(save)) return false;
-    return set('claim88', { setup: save.setup, actions: save.log });
+    let kept = false;
+    for (const [edition, pending, eligible] of [['car88', 'claim88', claimable], ['car37', 'claim37', fujiClaimable]]) {
+      if (save && !get(edition, null) && !get(pending, null) && eligible(save)) {
+        kept = set(pending, { setup: save.setup, actions: save.log }) || kept;
+      }
+    }
+    return kept;
   },
   // All 1,000 are gone (the counter or a claim said so). Numbers never come back.
   car88SoldOut: () => get('car88Out', false) === true,
@@ -190,6 +200,8 @@ export const store = {
     days: get('days', {}),
     dayDriver: get('dayDriver', null),
     car88: get('car88', null),
+    car37: get('car37', null),
+    lastLimitedCar: get('lastLimitedCar', null),
   }),
   importAll(data) {
     if (!data || data.app !== 'lights-out') throw new Error('This file is not a Lights Out backup.');
@@ -206,6 +218,10 @@ export const store = {
     if (data.days && typeof data.days === 'object') set('days', { ...get('days', {}), ...data.days });
     if (data.dayDriver) set('dayDriver', data.dayDriver);
     // The #88 moves with the backup to a browser that has none of its own.
-    if (isCar88(data.car88) && !get('car88', null)) set('car88', { serial: data.car88.serial, owner: data.car88.owner });
+    if (isLimitedCar(data.car37, CAR37_TOTAL) && !get('car37', null)) {
+      set('car37', { serial: data.car37.serial, owner: data.car37.owner });
+    }
+    if (isLimitedCar(data.car88) && !get('car88', null)) set('car88', { serial: data.car88.serial, owner: data.car88.owner });
+    if (['car88', 'car37'].includes(data.lastLimitedCar) && get(data.lastLimitedCar, null) && !get('lastLimitedCar', null)) set('lastLimitedCar', data.lastLimitedCar);
   },
 };
